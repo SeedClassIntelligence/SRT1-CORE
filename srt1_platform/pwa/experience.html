@@ -2682,6 +2682,9 @@ async function controlActiveWork(action) {
       ]
     });
     await loadWorkspace({ preserveThread: true });
+    if (workcellConsole.classList.contains('open')) {
+      await renderWorkcellConsole(activeWorkcellTab);
+    }
   } catch (error) {
     addSystemMessage(error.message || 'WorkCell action failed.');
   }

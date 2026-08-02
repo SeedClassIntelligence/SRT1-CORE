@@ -241,6 +241,8 @@ class PublicWebsiteMessagingTests(unittest.TestCase):
         self.assertIn("I am setting that up. I will keep the technical details on the side so we can keep talking clearly.", experience)
         self.assertIn("kind === 'workcell-console'", experience)
         self.assertIn("openWorkcellConsole(button.dataset.consoleTab || 'overview')", experience)
+        self.assertIn("if (workcellConsole.classList.contains('open'))", experience)
+        self.assertIn("await renderWorkcellConsole(activeWorkcellTab)", experience)
         self.assertLess(
             experience.index("if (['plan', 'tasks', 'estimate', 'prioritize', 'milestone']"),
             experience.index("if (['add', 'build', 'start', 'create', 'generate', 'brainstorm']"),
