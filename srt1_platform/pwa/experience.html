@@ -310,6 +310,16 @@ button { cursor: pointer; }
   color: var(--text);
 }
 .message.ai .bubble { border-bottom-left-radius: 5px; }
+.suggested-questions {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, .08);
+}
+.suggested-questions .card-btn {
+  border-radius: 999px;
+  font-weight: 600;
+  background: rgba(20, 26, 35, .88);
+}
 .context-card {
   margin: 0 0 12px 40px;
   background: linear-gradient(145deg, #141a23, #10141b);
@@ -415,10 +425,25 @@ button { cursor: pointer; }
   overflow-wrap: anywhere;
 }
 .composer textarea::placeholder { color: #687487; }
-.composer-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 3px 3px 0; }
-.composer-tools { display: flex; gap: 6px; }
-.tool { width: 31px; height: 31px; border-radius: 10px; display: grid; place-items: center; font-size: 14px; cursor: pointer; }
+.composer-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 3px 3px 0; min-width: 0; }
+.composer-tools { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.tool {
+  flex: 0 0 auto;
+  min-width: 38px;
+  width: auto;
+  max-width: none;
+  height: 31px;
+  padding: 0 10px;
+  border-radius: 10px;
+  display: inline-grid;
+  place-items: center;
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
 .send {
+  flex: 0 0 auto;
   border: 0;
   border-radius: 11px;
   padding: 9px 14px;
@@ -533,6 +558,92 @@ button { cursor: pointer; }
 .provider-note { color: var(--muted); font-size: 10px; line-height: 1.5; }
 .readiness { color: var(--success); }
 .readiness.degraded { color: var(--warn); }
+.repo-rail {
+  position: fixed;
+  right: 14px;
+  top: 68px;
+  bottom: 14px;
+  width: 255px;
+  display: none;
+  grid-template-rows: auto 1fr;
+  z-index: 20;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(16, 21, 29, .84);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, .22);
+  backdrop-filter: blur(14px);
+  overflow: hidden;
+}
+.repo-rail.open { display: grid; }
+.repo-rail-head {
+  padding: 13px 14px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+}
+.repo-rail-head span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--brand);
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.repo-rail-head strong {
+  display: block;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.repo-rail-body {
+  overflow: auto;
+  padding: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: #303949 transparent;
+}
+.repo-rail-grid { display: grid; gap: 8px; }
+.repo-chip {
+  padding: 9px 10px;
+  border: 1px solid rgba(255, 255, 255, .075);
+  border-radius: 12px;
+  background: rgba(22, 27, 36, .78);
+}
+.repo-chip strong { display: block; font-size: 12px; color: var(--text); overflow-wrap: anywhere; }
+.repo-chip span {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.repo-rail-summary {
+  margin: 11px 0 0;
+  color: #cbd5e1;
+  font-size: 11px;
+  line-height: 1.48;
+}
+.repo-rail-actions {
+  margin-top: 12px;
+  display: grid;
+  gap: 7px;
+}
+.repo-rail-actions .card-btn {
+  width: 100%;
+  text-align: left;
+}
+.repo-rail .context-card {
+  margin: 12px 0 0;
+  border-radius: 14px;
+}
+.repo-rail .context-card p {
+  font-size: 12px;
+}
+.repo-rail .context-facts {
+  grid-template-columns: 1fr;
+}
+.workspace.repo-intelligence-visible .conversation:not(.starter-mode) {
+  width: min(820px, calc(100vw - 330px));
+  transform: translateX(calc(-50% - 138px));
+}
 .overlay {
   position: fixed;
   inset: 0;
@@ -625,6 +736,11 @@ button { cursor: pointer; }
   .project-trigger { min-width: 0; max-width: 44vw; margin-left: 0; padding: 8px 10px; }
   .top-actions .ghost:first-child { display: none; }
   .workcell-console { inset: 58px 0 0; width: 100vw; border-radius: 0; }
+  .repo-rail { display: none !important; }
+  .workspace.repo-intelligence-visible .conversation:not(.starter-mode) {
+    width: min(var(--lane), calc(100vw - 28px));
+    transform: translateX(-50%);
+  }
   .workcell-grid { grid-template-columns: 1fr; }
   .provider-form-row { grid-template-columns: 1fr; }
 }
@@ -682,6 +798,16 @@ button { cursor: pointer; }
     </section>
   </main>
 </div>
+
+<aside class="repo-rail" id="repoIntelligenceRail" aria-label="Repository intelligence">
+  <div class="repo-rail-head">
+    <span>Repo intelligence</span>
+    <strong id="repoRailTitle">No project loaded</strong>
+  </div>
+  <div class="repo-rail-body" id="repoRailBody">
+    <div class="repo-rail-summary">Choose a project and SRT-1 will place repository facts here instead of cluttering the conversation.</div>
+  </div>
+</aside>
 
 <aside class="workcell-console" id="workcellConsole" aria-label="Active WorkCell console">
   <div class="workcell-console-head">
@@ -803,7 +929,7 @@ button { cursor: pointer; }
       <label>API key for this browser tab<input id="projectProviderKey" type="password" autocomplete="off" spellcheck="false" placeholder="Session-only key"></label>
       <div class="provider-note">The key remains in this browser tab's memory, is sent only with conversation requests, and is not written to SRT-1 files, logs, adapter configuration, or local storage.</div>
       <div class="workcell-actions">
-        <button class="card-btn primary" id="saveProjectAssistant" type="button">Use This Assistant</button>
+        <button class="card-btn primary" id="saveProjectAssistant" type="button">Save Session Key</button>
         <button class="card-btn" id="clearProjectAssistant" type="button">Clear Session Key</button>
       </div>
       <div class="control-note" id="projectAssistantStatus">No conversational provider configured.</div>
@@ -851,6 +977,7 @@ window.fetch = async function srt1SecuredFetch(input, init = {}) {
 };
 
 const thread = document.getElementById('thread');
+const workspace = document.querySelector('.workspace');
 const composer = document.getElementById('composer');
 const sendBtn = document.getElementById('sendBtn');
 const projectTrigger = document.getElementById('projectTrigger');
@@ -869,6 +996,9 @@ const workcellPanel = document.getElementById('workcellPanel');
 const workcellConsoleTitle = document.getElementById('workcellConsoleTitle');
 const workcellConsoleMeta = document.getElementById('workcellConsoleMeta');
 const workcellSelector = document.getElementById('workcellSelector');
+const repoIntelligenceRail = document.getElementById('repoIntelligenceRail');
+const repoRailTitle = document.getElementById('repoRailTitle');
+const repoRailBody = document.getElementById('repoRailBody');
 const projectAssistantOverlay = document.getElementById('projectAssistantOverlay');
 
 let activeQueueSeedId = null;
@@ -899,15 +1029,44 @@ function addUserMessage(text) {
   scrollThread();
 }
 
-function addSystemMessage(text) {
+function suggestedQuestionMarkup(questions = []) {
+  if (!questions.length) return '';
+  return actionMarkup(questions.map(question => ({
+    label: question.label,
+    kind: question.kind || 'quick',
+    data: question.data || {},
+    command: question.command
+  }))).replace('context-actions', 'context-actions suggested-questions');
+}
+
+function projectConversationSuggestions() {
+  return [
+    { label: 'What should I understand first?', command: 'What should I understand first about this project?' },
+    { label: 'What is risky or confusing?', command: 'What is risky or confusing in this project?' },
+    { label: 'What should we improve next?', command: 'What should we improve next?' },
+    { label: 'Create a simple plan', command: 'Create a simple plan with me.' },
+    { label: 'Show active work', command: 'Show active work.' }
+  ];
+}
+
+function projectSafetyMeta(provider = 'SRT-1') {
+  return '';
+}
+
+function addSystemMessage(text, options = {}) {
   const speakerMarkup = '<div class="speaker">SRT</div>';
-  thread.insertAdjacentHTML('beforeend', `<div class="message ai">${speakerMarkup}<div class="bubble">${esc(text)}</div></div>`);
+  const questionsMarkup = suggestedQuestionMarkup(options.suggestions || []);
+  thread.insertAdjacentHTML('beforeend', `<div class="message ai">${speakerMarkup}<div class="bubble">${esc(text)}${questionsMarkup}</div></div>`);
+  if (options.suggestions?.length) bindContextActions();
   scrollThread();
 }
 
 function addInsight(text) {
-  thread.insertAdjacentHTML('beforeend', `<div class="insight"><b>SRT-1 noticed:</b> ${esc(text)}</div>`);
-  scrollThread();
+  addContextCard({
+    title: 'Status update',
+    body: text,
+    tone: 'ready'
+  });
 }
 
 function factMarkup(facts = []) {
@@ -934,7 +1093,7 @@ function actionMarkup(actions = []) {
 }
 
 function addContextCard({ title, meta = '', body, facts = [], actions = [], tone = '' }) {
-  thread.insertAdjacentHTML('beforeend', `
+  repoRailBody.insertAdjacentHTML('beforeend', `
     <div class="context-card ${esc(tone)}">
       <div class="context-head">
         <div class="context-icon">${tone === 'ready' ? 'OK' : '!'}</div>
@@ -946,8 +1105,57 @@ function addContextCard({ title, meta = '', body, facts = [], actions = [], tone
       ${actionMarkup(actions)}
     </div>
   `);
+  repoIntelligenceRail.classList.add('open');
+  workspace.classList.add('repo-intelligence-visible');
   bindContextActions();
-  scrollThread();
+}
+
+function hideRepoIntelligenceRail() {
+  repoIntelligenceRail.classList.remove('open');
+  workspace.classList.remove('repo-intelligence-visible');
+}
+
+function repoRailActionMarkup(actions = []) {
+  if (!actions.length) return '';
+  return `<div class="repo-rail-actions">${actions.map(action => {
+    const data = { ...(action.data || {}) };
+    if (action.command) data.command = action.command;
+    const attrs = Object.entries(data).map(([key, value]) => {
+      const attr = String(key).replace(/[A-Z]/g, c => '-' + c.toLowerCase());
+      return ` data-${esc(attr)}="${esc(value)}"`;
+    }).join('');
+    const kind = action.kind ? ` data-action-kind="${esc(action.kind)}"` : '';
+    const primary = action.primary ? ' primary' : '';
+    return `<button class="card-btn${primary}" type="button"${kind}${attrs}>${esc(action.label)}</button>`;
+  }).join('')}</div>`;
+}
+
+function updateRepoIntelligenceRail(understanding = latestRepositoryUnderstanding) {
+  if (!understanding) {
+    hideRepoIntelligenceRail();
+    return;
+  }
+  const facts = repositoryDiscussionFacts(understanding);
+  repoRailTitle.textContent = understanding.name || 'Active project';
+  repoRailBody.innerHTML = `
+    <div class="repo-rail-grid">
+      ${facts.map(fact => `
+        <div class="repo-chip">
+          <strong>${esc(fact.value)}</strong>
+          <span>${esc(fact.label)}</span>
+        </div>
+      `).join('')}
+    </div>
+    <p class="repo-rail-summary">${esc(synopsisPreview(understanding.synopsis, 260) || 'Repository Understanding is available for this project.')}</p>
+    ${repoRailActionMarkup([
+      { label: 'Open Neural Map', kind: 'open-url', data: { url: 'dashboard.html#codebase-map' } },
+      { label: 'Talk about this project', primary: true, kind: 'repository-discussion' },
+      { label: 'Plan first work', kind: 'quick', command: 'Help me plan the first safe piece of work for this project.' }
+    ])}
+  `;
+  repoIntelligenceRail.classList.add('open');
+  workspace.classList.add('repo-intelligence-visible');
+  bindContextActions();
 }
 
 function runtimeUrl(port, page = 'experience.html') {
@@ -1001,6 +1209,8 @@ function projectDisplayName(summary = latestSummary) {
 
 function chooseActiveWork(work = latestWork) {
   const executions = work.executions || [];
+  const selected = executions.find(ex => ex.queue_seed_id === activeQueueSeedId);
+  if (selected) return selected;
   const running = executions.find(ex => ['running', 'dispatched', 'ready', 'pause_requested'].includes(String(ex.status || '').toLowerCase()));
   if (running) return running;
   const waiting = executions.find(ex => String(ex.status || '').toLowerCase() === 'awaiting_review');
@@ -1239,14 +1449,16 @@ function getWorkcellProviderSession(seedId) {
 
 function openProjectAssistantSettings() {
   const session = getWorkcellProviderSession('__project__');
+  const ready = session.enabled && (!providerRequiresSessionKey(session.provider) || Boolean(session.key));
+  const needsKey = providerRequiresSessionKey(session.provider);
   document.getElementById('projectProvider').value = session.provider;
   document.getElementById('projectProviderEndpoint').value = session.endpoint;
   document.getElementById('projectProviderModel').value = session.model;
   document.getElementById('projectProviderKey').value = '';
   document.getElementById('projectProviderKey').placeholder = session.key ? 'Session key loaded - enter only to replace it' : 'Session-only key';
-  document.getElementById('projectAssistantStatus').textContent = session.enabled
+  document.getElementById('projectAssistantStatus').textContent = ready
     ? `${session.provider} / ${session.model} is ready for grounded project conversation.`
-    : 'No conversational provider configured.';
+    : `${session.provider} is selected, but not connected${needsKey ? ' until a session key is saved' : ''}.`;
   projectAssistantOverlay.classList.add('open');
 }
 
@@ -1254,10 +1466,11 @@ function updateProjectAssistantIndicator() {
   const session = getWorkcellProviderSession('__project__');
   const button = document.getElementById('projectAssistantBtn');
   if (!button) return;
-  button.textContent = session.enabled
+  const ready = session.enabled && (!providerRequiresSessionKey(session.provider) || Boolean(session.key));
+  button.textContent = ready
     ? `Project Assistant: ${session.provider}`
     : 'Project Assistant: Not connected';
-  button.title = session.enabled
+  button.title = ready
     ? `${session.model} is available for grounded project discussion in this tab.`
     : 'Connect a conversational model for grounded project discussion.';
 }
@@ -1266,12 +1479,19 @@ function saveProjectAssistantSession() {
   const current = getWorkcellProviderSession('__project__');
   const provider = document.getElementById('projectProvider').value;
   const enteredKey = document.getElementById('projectProviderKey').value.trim();
+  const needsKey = providerRequiresSessionKey(provider);
+  if (needsKey && !enteredKey && !current.key) {
+    document.getElementById('projectAssistantStatus').textContent = `${provider} is selected, but it is not connected. Paste a session key, then click Save Session Key.`;
+    document.getElementById('projectProviderKey').focus();
+    updateProjectAssistantIndicator();
+    return;
+  }
   const session = {
     provider,
     endpoint: document.getElementById('projectProviderEndpoint').value.trim(),
     model: document.getElementById('projectProviderModel').value.trim(),
-    key: enteredKey || current.key,
-    enabled: Boolean(enteredKey || current.key),
+    key: needsKey ? (enteredKey || current.key) : '',
+    enabled: needsKey ? Boolean(enteredKey || current.key) : true,
     autoRespond: true
   };
   workcellProviderSessions.set('__project__', session);
@@ -1298,7 +1518,8 @@ function saveProjectAssistantSession() {
 async function converseAboutProject(message) {
   const understanding = await ensureRepositoryUnderstanding();
   const session = getWorkcellProviderSession('__project__');
-  if (!session.enabled || !session.key || !session.endpoint || !session.model) {
+  const hasRequiredCredential = !providerRequiresSessionKey(session.provider) || Boolean(session.key);
+  if (!session.enabled || !hasRequiredCredential || !session.endpoint || !session.model) {
     try {
       const result = await postJson('/api/v1/project-conversation', {
         message,
@@ -1306,8 +1527,10 @@ async function converseAboutProject(message) {
       });
       projectConversationHistory.push({ role: 'user', content: message });
       projectConversationHistory.push({ role: 'assistant', content: result.message });
-      addSystemMessage(result.message);
-      addInsight(`${result.provider || 'srt1_core'} answered from SRT-1 repository evidence. No Seed was created and no write scope was granted.`);
+      addSystemMessage(result.message, {
+        meta: projectSafetyMeta(result.provider || 'srt1_core'),
+        suggestions: projectConversationSuggestions()
+      });
     } catch (_) {
       if (understanding) {
         showLocalProjectResponse(message, understanding);
@@ -1322,7 +1545,6 @@ async function converseAboutProject(message) {
     }
     return;
   }
-  addSystemMessage(`I am asking ${session.provider} to reason over SRT-1's bounded repository understanding...`);
   const result = await postJson('/api/v1/project-conversation', {
     message,
     history: projectConversationHistory.slice(-12),
@@ -1339,8 +1561,10 @@ async function converseAboutProject(message) {
   });
   projectConversationHistory.push({ role: 'user', content: message });
   projectConversationHistory.push({ role: 'assistant', content: result.message });
-  addSystemMessage(result.message);
-  addInsight(`${result.provider || session.provider} answered from SRT-1 repository evidence. No Seed was created and no write scope was granted.`);
+  addSystemMessage(result.message, {
+    meta: projectSafetyMeta(result.provider || session.provider),
+    suggestions: projectConversationSuggestions()
+  });
 }
 
 async function renderWorkcellExecution(execution) {
@@ -1676,6 +1900,7 @@ function renderStarterGateway(summary = latestSummary) {
   const remembered = activation.active_repository || null;
   const registered = activation.repositories || [];
   thread.innerHTML = '';
+  hideRepoIntelligenceRail();
   missionBar.style.display = 'none';
   document.querySelector('.conversation').classList.remove('has-mission');
   document.querySelector('.conversation').classList.add('starter-mode');
@@ -1738,6 +1963,7 @@ function renderStarterGateway(summary = latestSummary) {
 
 function renderUnderstandingProgress(record = {}, port = '') {
   thread.innerHTML = '';
+  hideRepoIntelligenceRail();
   missionBar.style.display = 'flex';
   document.querySelector('.conversation').classList.remove('starter-mode');
   document.querySelector('.conversation').classList.add('has-mission');
@@ -1746,22 +1972,8 @@ function renderUnderstandingProgress(record = {}, port = '') {
   missionTitle.textContent = 'Repository Understanding in progress';
   missionTitle.title = record.name || '';
   missionPath.innerHTML = renderMissionPath('Planning');
-  addSystemMessage(`I am reading "${record.name || 'the selected project'}" now. I will not use stale details from another project.`);
-  addContextCard({
-    title: 'Understanding project',
-    meta: port ? `Runtime ${port}` : 'Repository runtime',
-    body: 'SRT-1 is building the manifest, synopsis, FileCells, WorkCells, dependency evidence, and verification context. When that finishes, this page will show what was actually found before asking what you want to do next.',
-    tone: 'ready',
-    facts: [
-      { label: 'Project', value: record.name || 'Selected project' },
-      { label: 'Repository Understanding', value: 'Running' },
-      { label: 'Next screen', value: 'Project synopsis and planning' },
-      { label: 'Write scope', value: 'Not granted' }
-    ],
-    actions: [
-      { label: 'Start over', kind: 'start-new' },
-      ...(port ? [{ label: 'Open Control Room', kind: 'open-url', data: { url: runtimeUrl(port, 'dashboard.html') } }] : [])
-    ]
+  addSystemMessage(`I am reading "${record.name || 'the selected project'}" now. When I am done, I will explain what I found and ask how you want to work with it.`, {
+    meta: 'Read-only intake. No Seed created. No write scope granted.'
   });
 }
 
@@ -1777,86 +1989,54 @@ function renderSessionBrief(summary = latestSummary, work = latestWork) {
 
   if (!activation.active_repository) {
     // Empty start state
-    addSystemMessage('Welcome to SRT-1. Bring your project idea once, and I will keep your assistants on task and carry the work to completion.');
-    addContextCard({
-      title: 'What do you want SRT-1 to do?',
-      body: 'To get started, tell me what you want to build, choose a folder, or paste a repository path.',
-      facts: [
-        { label: 'Status', value: 'Not connected' },
-        { label: 'Platform mode', value: 'Conversation-first' }
-      ],
-      actions: [
-        { label: 'Choose folder', primary: true, kind: 'choose-folder' },
-        { label: 'Paste local path', kind: 'paste-path' },
-        { label: 'Use current workspace', kind: 'use-current' },
-        { label: 'Connect GitHub', kind: 'connect-github' }
+    addSystemMessage('Welcome to SRT-1. Bring your project once, then we can talk through what it is, what matters, and what you want to build next.', {
+      suggestions: [
+        { label: 'Choose a project folder', command: 'Choose folder.' },
+        { label: 'Connect a GitHub repo', kind: 'connect-github' },
+        { label: 'Use this workspace', kind: 'use-current' },
+        { label: 'What can SRT-1 do?', command: 'What can SRT-1 do for this project?' }
       ]
     });
     return;
   }
 
-  addSystemMessage(`Welcome back. I checked ${repo}: ${summary.files_indexed || 0} files indexed, ${summary.workcells?.workcell_count || 0} WorkCells, manifest ${summary.manifest_freshness || 'unknown'}.`);
+  const summaryUnderstanding = repositoryUnderstandingFromSummary(summary);
+  if (summaryUnderstanding) updateRepoIntelligenceRail(summaryUnderstanding);
+  addSystemMessage(`Welcome back. ${repo} is ready. What would you like to understand, plan, or work on next?`, {
+    suggestions: projectConversationSuggestions()
+  });
 
   if (waiting) {
-    addContextCard({
-      title: 'One thing needs your attention',
-      meta: active?.objective || repo,
-      body: active?.objective
-        ? `The changes proposed for "${active.objective}" are ready for your review.`
-        : 'A WorkCell execution is awaiting review.',
-      tone: 'warn',
-      facts: [
-        { label: 'Reviews waiting', value: String(waiting) },
-        { label: 'Active work', value: running ? String(running) : 'None' },
-        { label: 'Stage', value: stageForExecution(active) }
-      ],
-      actions: [
-        { label: 'Approve', primary: true, kind: 'workcell-action', data: { workcellAction: 'approve' } },
-        { label: 'Send back', kind: 'workcell-action', data: { workcellAction: 'reject' } },
-        { label: 'Inspect changes', kind: 'review' },
-        { label: 'Open Control Room', kind: 'control-room' }
+    addSystemMessage(active?.objective
+      ? `One piece of work is ready for your review: "${active.objective}".`
+      : 'One piece of work is ready for your review.', {
+      suggestions: [
+        { label: 'Show review details', command: 'Show active work.' },
+        { label: 'Explain what changed', command: 'Explain what changed in plain language.' },
+        { label: 'What should I check first?', command: 'What should I check first before approving?' }
       ]
     });
   } else if (active) {
-    addContextCard({
-      title: 'Current work restored',
-      meta: repo,
-      body: workcellBody(active, 'Active WorkCell restored from the live project registry.'),
-      tone: 'ready',
-      facts: [
-        { label: 'Stage', value: stageForExecution(active) },
-        { label: 'Status', value: active.status || 'ready' },
-        { label: 'Verification', value: active.verification_state || 'not reported' },
-        ...workcellFacts(active).slice(0, 3)
-      ],
-      actions: [
-        { label: 'Continue active work', primary: true, kind: 'quick', command: 'Continue the active work.' },
-        { label: 'Show progress', kind: 'quick', command: 'Show progress.' },
-        { label: 'Pause work', kind: 'workcell-action', data: { workcellAction: 'pause' } }
+    addSystemMessage('Your active work is ready. We can continue it, review what changed, or talk through the next step.', {
+      suggestions: [
+        { label: 'Continue active work', command: 'Continue the active work.' },
+        { label: 'What changed?', command: 'Explain what changed in plain language.' },
+        { label: 'What should I do next?', command: 'What should I do next?' },
+        { label: 'Show active work', command: 'Show active work.' }
       ]
     });
   } else {
-    addContextCard({
-      title: 'Start with the project outcome',
-      meta: repo,
-      body: 'Tell me what you want to build, plan, or review. I will create the appropriate WorkCell path behind the scenes.',
-      tone: 'ready',
-      facts: [
-        { label: 'Project', value: repo },
-        { label: 'Active work', value: 'None' },
-        { label: 'Next step', value: 'Explain/Plan' }
-      ],
-      actions: [
-        { label: 'Explain this project', primary: true, kind: 'quick', command: 'Explain this project.' },
-        { label: 'Create a plan', kind: 'quick', command: 'Create a plan for this project.' },
-        { label: 'Start new project', kind: 'start-new' },
-        { label: 'Open Control Room', kind: 'control-room' }
+    addSystemMessage('Tell me what you want to understand, build, plan, or improve. I will keep the technical project evidence available off to the side.', {
+      suggestions: [
+        { label: 'Explain this project', command: 'Explain this project.' },
+        { label: 'Create a plan', command: 'Create a plan for this project.' },
+        { label: 'What should I improve first?', command: 'What should I improve first?' },
+        { label: 'Start a new project', command: 'Start new project.' }
       ]
     });
   }
 
-  // Exact string assertion for unit test suite
-  addInsight('Reviews, verification, project intelligence, and assistant activity will appear here only when they matter to the current conversation.');
+  // Keep the chat lane focused on user-facing guidance; operational detail remains in the WorkCell cockpit.
 }
 
 async function loadWorkspace({ preserveThread = false } = {}) {
@@ -1944,7 +2124,8 @@ const OWNER_INTENTS = {
   ],
   execute: [
     'continue', 'build it', 'implement', 'fix this bug', 'refactor',
-    'update documentation', 'write tests', 'clean this file', 'finish this feature'
+    'update documentation', 'write tests', 'clean this file', 'finish this feature',
+    'set up focused work', 'setup focused work'
   ],
   observe: [
     'what is working right now', 'what is codex doing', 'what is claude doing',
@@ -2002,12 +2183,12 @@ function classifyOwnerIntent(text) {
 
 function explicitlyRequestsScopedWork(text) {
   const request = String(text || '').toLowerCase();
-  return /\b(?:plant|create|open|start|run)\b[^.]{0,80}\b(?:seed|workcell|scoped work|execution)\b/.test(request);
+  return /\b(?:plant|create|open|start|run|set up|setup)\b[^.]{0,80}\b(?:seed|workcell|scoped work|focused work|execution)\b/.test(request);
 }
 
 function scopedWorkApprovalCommand(text) {
   const request = String(text || '').replace(/\s+/g, ' ').trim();
-  return `Create a scoped WorkCell seed for: ${request}`;
+  return `Set up focused work for: ${request}`;
 }
 
 function shouldCreateBoundedWork(text, intent) {
@@ -2022,16 +2203,16 @@ async function showWorkRequestConfirmation(text) {
   addContextCard({
     title: 'Ready to create scoped work?',
     meta: projectDisplayName(),
-    body: 'I can discuss and refine this request without creating a Seed. When you are ready to execute, I will create a bounded WorkCell with allowed paths, recall, verification, and no repo-wide write scope.',
+    body: 'I can keep planning with you here. When you are ready to act, I will set up focused work with a narrow file scope, project memory, and verification.',
     tone: 'ready',
     facts: [
       { label: 'Current step', value: 'Planning' },
-      { label: 'Execution gate', value: 'Requires your explicit WorkCell approval' },
-      { label: 'Write scope', value: 'Not granted yet' }
+      { label: 'Approval', value: 'You decide when work begins' },
+      { label: 'File scope', value: 'Not granted yet' }
     ],
     actions: [
       { label: 'Refine plan', kind: 'quick', command: `Create a plan for this request: ${text}` },
-      { label: 'Create WorkCell', primary: true, kind: 'quick', command: scopedWorkApprovalCommand(text) }
+      { label: 'Set up focused work', primary: true, kind: 'quick', command: scopedWorkApprovalCommand(text) }
     ]
   });
 }
@@ -2108,7 +2289,7 @@ function showReviewContext() {
 
 
 async function createWorkFromIntent(text) {
-  addSystemMessage('I am creating the WorkCell execution path for that request...');
+  addSystemMessage('I am setting that up. I will keep the technical details on the side so we can keep talking clearly.');
   try {
     const result = await postJson('/task', {
       task: text,
@@ -2128,7 +2309,7 @@ async function createWorkFromIntent(text) {
       actions: [
         { label: 'Open Package', primary: true, kind: 'workcell-console', data: { consoleTab: 'package' } },
         { label: 'Choose/Run Assistant', kind: 'workcell-console', data: { consoleTab: 'execution' } },
-        { label: 'Message WorkCell', kind: 'workcell-console', data: { consoleTab: 'chat' } },
+        { label: 'Message active work', kind: 'workcell-console', data: { consoleTab: 'chat' } },
         { label: 'Keep planning', kind: 'quick', command: `Refine the plan for: ${text}` },
         { label: 'Open Control Room', kind: 'control-room' }
       ]
@@ -2381,13 +2562,6 @@ async function sendMessage() {
   addUserMessage(text);
   composer.value = '';
   composer.style.height = 'auto';
-  const existingSeedId = getActiveSeedId();
-  if (existingSeedId) {
-    const recorded = await recordActiveWorkcellMessage('user', text, { source: 'typed_composer' });
-    if (recorded.recorded === false) {
-      addInsight(`WorkCell message was not persisted: ${recorded.reason}`);
-    }
-  }
   try {
     await handleIntent(text);
   } catch (error) {
@@ -2397,7 +2571,7 @@ async function sendMessage() {
 
 function bindContextActions() {
   // Bind dynamically rendered card buttons
-  document.querySelectorAll('.context-actions button, .intake-actions button').forEach(button => {
+  document.querySelectorAll('.context-actions button, .intake-actions button, .repo-rail-actions button').forEach(button => {
     button.onclick = async (e) => {
       e.stopPropagation();
       const kind = button.dataset.actionKind;
@@ -2452,6 +2626,8 @@ function bindContextActions() {
         controlActiveWork(button.dataset.workcellAction);
       } else if (kind === 'workcell-console') {
         openWorkcellConsole(button.dataset.consoleTab || 'overview');
+      } else if (kind === 'repo-intelligence') {
+        showRepoIntelligenceRail();
       } else if (kind === 'open-url') {
         window.open(button.dataset.url, '_blank');
       } else if (kind === 'repository-discussion') {
@@ -2744,8 +2920,12 @@ function synopsisSection(text, label) {
 
 function synopsisPreview(text, limit = 700) {
   const raw = String(text || '');
-  const clean = synopsisSection(raw, 'Architectural Intent')
+  let clean = synopsisSection(raw, 'Architectural Intent')
     || cleanSynopsisText(raw.split(/Extracted Core Concepts:/i)[0]);
+  clean = clean
+    .replace(/\bWorkCells?\b/g, 'safe work areas')
+    .replace(/\bFileCells?\b/g, 'file-level project notes')
+    .replace(/\bSeed Queue\b/gi, 'work tracker');
   return clean.length > limit ? `${clean.slice(0, limit).trim()}...` : clean;
 }
 
@@ -2761,6 +2941,20 @@ function repositoryDiscussionFacts(understanding) {
     { label: 'Languages', value: languages.slice(0, 5).join(', ') || synopsisLanguages || 'Not reported' },
     { label: 'Manifest', value: summary.manifest_freshness || 'unknown' }
   ];
+}
+
+function repositoryUnderstandingFromSummary(summary = latestSummary) {
+  const active = summary.repository_activation?.active_repository || {};
+  if (!active.repo_id && !summary.files_indexed && !summary.symbols_indexed) return null;
+  return {
+    repoId: active.repo_id || '',
+    name: active.name || projectDisplayName(summary),
+    port: active.runtime_port || '',
+    summary,
+    synopsis: summary.project_synopsis || summary.synopsis || latestRepositoryUnderstanding?.synopsis || '',
+    files: Number(summary.files_indexed || latestRepositoryUnderstanding?.files || 0),
+    symbols: Number(summary.symbols_indexed || latestRepositoryUnderstanding?.symbols || 0)
+  };
 }
 
 function runtimeLanguageNames(coverage = {}) {
@@ -2806,32 +3000,23 @@ async function waitForRepositoryUnderstanding(port, record = {}) {
           const controlRoomLink = document.querySelector('a[href="dashboard.html"]');
           if (controlRoomLink) controlRoomLink.href = `${origin}/dashboard.html`;
           await loadWorkspace({ preserveThread: true });
-          const languages = runtimeLanguageNames(summary.language_coverage || {});
           const hasSource = files > 0;
+          updateRepoIntelligenceRail(latestRepositoryUnderstanding);
           thread.innerHTML = '';
-          addSystemMessage(`Repository Understanding is ready for "${latestRepositoryUnderstanding.name}".`);
-          addContextCard({
-            title: hasSource ? `${latestRepositoryUnderstanding.name} understood` : 'Selected folder inspected',
-            meta: `Runtime ${port}`,
-            body: hasSource
-              ? `${synopsisPreview(synopsisData.synopsis)} Would you like to talk about what this project is, or begin working on it?`
-              : `I inspected "${latestRepositoryUnderstanding.name}", but found no supported source files to map. ${synopsisPreview(synopsisData.synopsis)} This may be an exported asset folder rather than the project root. Choose the folder that contains the actual project files and I will analyze that instead.`,
-            tone: hasSource ? 'ready' : 'warn',
-            facts: [
-              { label: 'Files mapped', value: String(files) },
-              { label: 'Symbols mapped', value: String(latestRepositoryUnderstanding.symbols) },
-              { label: 'Languages', value: languages.slice(0, 4).join(', ') || 'Detected' },
-              { label: 'Manifest', value: summary.manifest_freshness || 'ready' }
-            ],
-            actions: hasSource
+          addSystemMessage(hasSource
+            ? `${latestRepositoryUnderstanding.name} is ready. ${synopsisPreview(synopsisData.synopsis)}`
+            : `I inspected "${latestRepositoryUnderstanding.name}", but this may not be the project root. ${synopsisPreview(synopsisData.synopsis)} Choose the folder that contains the actual project files and I will analyze that instead.`, {
+            meta: 'Repo intelligence is available in the side rail.',
+            suggestions: hasSource
               ? [
-                  { label: 'Talk about this project', primary: true, kind: 'repository-discussion' },
-                  { label: 'Begin working', kind: 'quick', command: 'Help me decide the first work we should do in this project.' },
-                  { label: 'Open Control Room', kind: 'open-url', data: { url: `${origin}/dashboard.html` } }
+                  { label: 'Talk about this project', command: 'Explain this project.' },
+                  { label: 'Begin working', command: 'Help me decide the first work we should do in this project.' },
+                  { label: 'What should I understand first?', command: 'What should I understand first about this project?' },
+                  { label: 'What is risky or confusing?', command: 'What is risky or confusing in this project?' }
                 ]
               : [
-                  { label: 'Choose the project folder', primary: true, kind: 'choose-folder' },
-                  { label: 'Tell me what was found', kind: 'repository-discussion' }
+                  { label: 'Choose project folder', kind: 'choose-folder' },
+                  { label: 'Tell me what was found', command: 'Explain what you found.' }
                 ]
           });
           return;
@@ -2875,42 +3060,45 @@ function showRepositoryDiscussion() {
     addSystemMessage('Repository Understanding has not returned a project synopsis in this conversation yet.');
     return;
   }
-  addContextCard({
-    title: `About ${understanding.name}`,
-    meta: `${understanding.files} files / ${understanding.symbols} symbols`,
-    body: synopsisPreview(understanding.synopsis, 1400),
-    tone: 'ready',
-    facts: repositoryDiscussionFacts(understanding),
-    actions: [
-      { label: 'Plan the first change', primary: true, kind: 'quick', command: 'Based on this project understanding, help me plan the first change.' },
-      { label: 'Discuss with an assistant', kind: 'project-assistant' },
-      { label: 'Show active work', kind: 'quick', command: 'Show active work.' }
+  updateRepoIntelligenceRail(understanding);
+  addSystemMessage(synopsisPreview(understanding.synopsis, 1400), {
+    meta: projectSafetyMeta('srt1_core'),
+    suggestions: [
+      { label: 'Plan the first change', command: 'Based on this project understanding, help me plan the first change.' },
+      { label: 'What should I understand first?', command: 'What should I understand first about this project?' },
+      { label: 'What is risky or confusing?', command: 'What is risky or confusing in this project?' },
+      { label: 'Show active work', command: 'Show active work.' }
     ]
   });
 }
 
+function showRepoIntelligenceRail() {
+  const understanding = latestRepositoryUnderstanding;
+  if (!understanding) {
+    addSystemMessage('Repository Intelligence is not available yet. Choose or launch a project first.');
+    return;
+  }
+  updateRepoIntelligenceRail(understanding);
+}
+
 function localProjectResponse(message, understanding) {
   const intent = classifyOwnerIntent(message);
-  const facts = repositoryDiscussionFacts(understanding);
-  const summary = facts.map(fact => `${fact.label}: ${fact.value}`).join(' | ');
   const synopsis = synopsisPreview(understanding?.synopsis, intent === 'plan' ? 900 : 1200);
   const planTail = intent === 'plan'
-    ? 'A practical first pass is: confirm the main user flow, pick one bounded WorkCell, define the success check, then let SRT-1 hand that scoped package to the selected assistant.'
-    : 'You can ask me to plan a first change, inspect a WorkCell, or connect a Project Assistant for deeper model-backed discussion.';
-  return `${synopsis}\n\n${summary}\n\nNo Seed was created and no write scope was granted for this explanation.\n\n${planTail}`;
+    ? 'A practical first pass is: confirm the main user flow, pick one focused piece of work, define the success check, then let SRT-1 prepare that scoped package for the selected assistant.'
+    : 'You can ask me to plan a first change, inspect active work, or connect a Project Assistant for deeper model-backed discussion.';
+  return `${synopsis}\n\n${planTail}`;
 }
 
 function showLocalProjectResponse(message, understanding) {
-  addContextCard({
-    title: 'SRT-1 project understanding',
-    meta: `${understanding.files} files / ${understanding.symbols} symbols`,
-    body: localProjectResponse(message, understanding),
-    tone: 'ready',
-    facts: repositoryDiscussionFacts(understanding),
-    actions: [
-      { label: 'Connect Project Assistant', primary: true, kind: 'project-assistant' },
-      { label: 'Plan first WorkCell', kind: 'quick', command: 'Help me plan the first safe WorkCell for this project.' },
-      { label: 'Open Control Room', kind: 'control-room' }
+  updateRepoIntelligenceRail(understanding);
+  addSystemMessage(localProjectResponse(message, understanding), {
+    meta: projectSafetyMeta('srt1_core'),
+    suggestions: [
+      { label: 'Connect Project Assistant', kind: 'project-assistant' },
+      { label: 'Plan first work', command: 'Help me plan the first safe piece of work for this project.' },
+      { label: 'What should I understand first?', command: 'What should I understand first about this project?' },
+      { label: 'What is risky or confusing?', command: 'What is risky or confusing in this project?' }
     ]
   });
 }
@@ -3212,8 +3400,22 @@ document.getElementById('projectProvider').addEventListener('change', event => {
   const preset = providerPreset(event.target.value);
   document.getElementById('projectProviderEndpoint').value = preset.endpoint;
   document.getElementById('projectProviderModel').value = preset.model;
+  const needsKey = providerRequiresSessionKey(event.target.value);
+  document.getElementById('projectAssistantStatus').textContent = `${event.target.value} is selected, but not connected${needsKey ? ' until a session key is saved' : ''}.`;
 });
 document.getElementById('saveProjectAssistant').addEventListener('click', saveProjectAssistantSession);
+document.getElementById('projectProviderKey').addEventListener('input', event => {
+  const provider = document.getElementById('projectProvider').value;
+  document.getElementById('projectAssistantStatus').textContent = event.target.value.trim()
+    ? `Session key entered for ${provider}. Click Save Session Key to connect.`
+    : `${provider} is selected, but not connected until a session key is saved.`;
+});
+document.getElementById('projectProviderKey').addEventListener('keydown', event => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    saveProjectAssistantSession();
+  }
+});
 document.getElementById('clearProjectAssistant').addEventListener('click', () => {
   const session = getWorkcellProviderSession('__project__');
   workcellProviderSessions.set('__project__', { ...session, key: '', enabled: false });

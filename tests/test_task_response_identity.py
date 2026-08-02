@@ -42,7 +42,8 @@ class TaskResponseIdentityTests(unittest.TestCase):
         self.assertEqual(result["status"], "ok")
         self.assertEqual(result["provider"], "srt1_core")
         self.assertIn("Canonical project synopsis", result["message"])
-        self.assertIn("2 files", result["message"])
+        self.assertNotIn("2 files", result["message"])
+        self.assertNotIn("Relevant repository evidence", result["message"])
         self.assertFalse(result["execution_created"])
         self.assertFalse(result["write_scope_granted"])
         self.assertFalse(result["secret_persisted"])
@@ -53,7 +54,7 @@ class TaskResponseIdentityTests(unittest.TestCase):
         engine.synopsis = (
             "## Project Synopsis\n\n"
             "**Architectural Intent:**\n"
-            "Useful project synopsis for the owner.\n\n"
+            "Useful project synopsis for the owner with WorkCells and FileCells.\n\n"
             "**Extracted Core Concepts:**\n"
             "- Internal doctrine that should not dominate the consumer brief.\n\n"
             "**Risk Profile:**\n"
@@ -73,11 +74,19 @@ class TaskResponseIdentityTests(unittest.TestCase):
             "assistant_credentials": {"mode": "session", "provider_keys": {}},
         })
 
-        self.assertIn("Useful project synopsis for the owner.", result["message"])
+        self.assertIn("Useful project synopsis for the owner with safe work areas and file-level project notes.", result["message"])
+        self.assertNotIn("WorkCells", result["message"])
+        self.assertNotIn("FileCells", result["message"])
+        self.assertIn("safe work areas", result["message"])
+        self.assertIn("file-level project notes", result["message"])
         self.assertNotIn("Internal doctrine", result["message"])
         self.assertNotIn("Risk Profile", result["message"])
         self.assertNotIn("handle authentication/secrets", result["message"])
-        self.assertIn("Current findings: functional overlaps: 1", result["message"])
+        self.assertNotIn("Current findings:", result["message"])
+        self.assertIn("cleanup signals worth reviewing", result["message"])
+        self.assertNotIn("raw findings", result["message"])
+        self.assertNotIn("repo intelligence surfaces", result["message"])
+        self.assertIn("Good next moves:", result["message"])
 
     def test_project_conversation_uses_srt1_context_without_creating_execution(self):
         engine = engine_module.SRT1Engine.__new__(engine_module.SRT1Engine)
@@ -128,6 +137,81 @@ class TaskResponseIdentityTests(unittest.TestCase):
         self.assertFalse(result["secret_persisted"])
         self.assertTrue(captured["request"].metadata["conversation_only"])
         self.assertIn("Canonical project synopsis", captured["request"].blueprint)
+
+    def test_project_conversation_provider_failure_falls_back_to_local_answer(self):
+        engine = engine_module.SRT1Engine.__new__(engine_module.SRT1Engine)
+        engine.repo_path = "C:/project"
+        engine.synopsis = "Canonical project synopsis"
+        engine.manifest = {
+            "metadata": {"total_files_scanned": 2, "total_symbols_indexed": 4},
+            "integrity": {"manifest_hash": "manifest-123"},
+            "file_manifest": [{"file_path": "app.py"}, {"file_path": "tests/test_app.py"}],
+        }
+        engine.symbol_table = {}
+        engine.curation_report = {}
+        engine.signing_client = None
+        engine._trust_integrity = None
+        engine._trust_chain = None
+        engine._get_workcell_status = lambda: {"executions": []}
+        engine._get_active_seed_identity = lambda: None
+
+        class FailingRegistry:
+            def __init__(self, configs):
+                pass
+
+            def dispatch_all(self, request):
+                return {"openai_compatible": {
+                    "status": "degraded",
+                    "message": "Missing Authorization header. Use: Authorization: Bearer <token>",
+                }}
+
+        with patch.object(engine_module, "AssistantAdapterRegistry", FailingRegistry):
+            result = engine._project_conversation({
+                "message": "Explain this project plainly",
+                "assistant_adapter": {
+                    "type": "openai_compatible", "provider": "openai",
+                    "endpoint": "https://api.openai.com/v1/chat/completions", "model": "gpt-4o-mini",
+                },
+                "assistant_credentials": {
+                    "mode": "session", "provider": "openai",
+                    "provider_keys": {"openai": "session-secret"},
+                },
+            })
+
+        self.assertEqual(result["status"], "ok")
+        self.assertIn("Canonical project synopsis", result["message"])
+        self.assertEqual(result["provider_status"], "degraded")
+        self.assertNotIn("Missing Authorization", result["message"])
+        self.assertFalse(result["secret_persisted"])
+
+    def test_provider_project_conversation_removes_raw_audit_dump_when_needed(self):
+        engine = engine_module.SRT1Engine.__new__(engine_module.SRT1Engine)
+        raw = (
+            "**Code Duplication:**\n"
+            "The project has identified 49 functions duplicated across files.\n\n"
+            "**Architecture:**\n"
+            "The architecture is primarily general-purpose with component counts."
+        )
+
+        cleaned = engine._project_conversation_response_preview(raw)
+
+        self.assertNotIn("49 functions", cleaned)
+        self.assertNotIn("component counts", cleaned)
+        self.assertIn("plain language", cleaned)
+
+    def test_provider_project_conversation_translates_jargon_sentences(self):
+        engine = engine_module.SRT1Engine.__new__(engine_module.SRT1Engine)
+        raw = (
+            "There are several active WorkCells aimed at fixing this. "
+            "Additionally, consider reviewing the duplicate functions identified in your tests to streamline your codebase."
+        )
+
+        cleaned = engine._project_conversation_response_preview(raw)
+
+        self.assertNotIn("WorkCells", cleaned)
+        self.assertNotIn("duplicate functions", cleaned.lower())
+        self.assertIn("safe work areas", cleaned)
+        self.assertIn("technical findings", cleaned)
 
     def test_task_response_uses_queue_seed_id_as_primary_seed_id(self):
         with tempfile.TemporaryDirectory() as repo:

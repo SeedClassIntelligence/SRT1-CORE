@@ -3854,11 +3854,11 @@ class SRT1Engine:
         results = AssistantAdapterRegistry(configs).dispatch_all(request)
         result = next(iter(results.values()), {})
         if result.get("status") != "dispatched":
-            return {
-                "status": result.get("status") or "degraded",
-                "error": result.get("message") or "Project conversation provider did not respond",
-                "secret_persisted": False,
-            }
+            fallback = self._local_project_conversation(message)
+            fallback["provider_status"] = result.get("status") or "degraded"
+            fallback["provider_error"] = "Project Assistant was unavailable, so SRT-1 answered from local repository understanding."
+            fallback["secret_persisted"] = False
+            return fallback
         response = result.get("response") or {}
         normalized = response.get("result") or {}
         choices = normalized.get("choices") or []
@@ -3868,6 +3868,13 @@ class SRT1Engine:
             content = parsed.get("message") if isinstance(parsed, dict) else content
         except (TypeError, json.JSONDecodeError):
             pass
+        content = self._project_conversation_response_preview(content)
+        if not content:
+            fallback = self._local_project_conversation(message)
+            fallback["provider_status"] = "degraded"
+            fallback["provider_error"] = "Project Assistant returned no usable message, so SRT-1 answered from local repository understanding."
+            fallback["secret_persisted"] = False
+            return fallback
         return {
             "status": "ok",
             "message": str(content or "The configured assistant returned no conversational message."),
@@ -3878,6 +3885,51 @@ class SRT1Engine:
             "write_scope_granted": False,
             "secret_persisted": False,
         }
+
+    def _project_conversation_response_preview(self, content: str, limit: int = 1800) -> str:
+        """Keep provider-backed project chat out of raw audit-report posture."""
+        text = str(content or "").strip()
+        if not text:
+            return ""
+        technical_headers = [
+            "Code Duplication",
+            "Architecture",
+            "Manifest",
+            "Symbol Map",
+            "Files Map",
+            "Trust State",
+            "Raw Findings",
+        ]
+        if any(re.search(rf"^\s*(?:\*\*)?{re.escape(header)}(?:\*\*)?\s*:", text, re.IGNORECASE | re.MULTILINE)
+               for header in technical_headers):
+            text = re.sub(
+                r"^\s*(?:\*\*)?(Code Duplication|Architecture|Manifest|Symbol Map|Files Map|Trust State|Raw Findings)(?:\*\*)?\s*:[\s\S]*?(?=^\s*(?:\*\*)?[A-Z][A-Za-z ]{2,40}(?:\*\*)?\s*:|\Z)",
+                "",
+                text,
+                flags=re.IGNORECASE | re.MULTILINE,
+            ).strip()
+            if not text:
+                text = (
+                    "I can explain this project in plain language, but the last response came back as a technical "
+                    "audit dump. Ask me what the project does, what is risky, or what the next build step should be."
+                )
+        text = re.sub(r"\bworkcells?\b", "safe work areas", text, flags=re.IGNORECASE)
+        text = re.sub(r"\bfilecells?\b", "file-level project notes", text, flags=re.IGNORECASE)
+        text = re.sub(r"\bseed queue\b", "work tracker", text, flags=re.IGNORECASE)
+        text = re.sub(r"\bmanifest\b", "project map", text, flags=re.IGNORECASE)
+        text = re.sub(r"\bsymbol table\b", "code map", text, flags=re.IGNORECASE)
+        text = re.sub(r"\braw findings\b", "technical details", text, flags=re.IGNORECASE)
+        text = re.sub(
+            r"(?:Additionally,\s*)?(?:consider reviewing|review)\s+the\s+duplicate\s+functions[^.?!]*(?:[.?!]|$)",
+            "If you want a cleanup pass, I can help turn the technical findings into a simple prioritized list.",
+            text,
+            flags=re.IGNORECASE,
+        )
+        text = re.sub(r"[\u2500-\u257F\u2190-\u21FF\u2600-\u27BF]", " ", text)
+        text = re.sub(r"\n{3,}", "\n\n", text).strip()
+        if len(text) > limit:
+            text = text[:limit].rsplit(" ", 1)[0].rstrip() + "..."
+        return text
 
     def _local_project_conversation(self, message: str) -> Dict[str, Any]:
         """Answer from SRT-1's own repository understanding without provider credentials."""
@@ -3898,27 +3950,29 @@ class SRT1Engine:
                 f"{file_count} files with {symbol_count} symbols."
             )
         synopsis = self._project_synopsis_preview(synopsis)
-        file_lines = [
-            f"- {item.get('path')} ({item.get('role') or 'unknown role'})"
-            for item in relevant[:5]
-            if item.get("path")
-        ]
-        finding_bits = []
-        for label, values in findings.items():
-            if values:
-                finding_bits.append(f"{label.replace('_', ' ')}: {len(values)}")
+        attention = []
+        if findings.get("functional_overlaps"):
+            attention.append("some logic appears to overlap across files")
+        if findings.get("duplicate_files"):
+            attention.append("some files may be duplicates")
+        if findings.get("unused_functions"):
+            attention.append("some functions may no longer be used")
+        attention_text = (
+            "I also see cleanup signals worth reviewing, but I will keep them out of the conversation unless you ask for a cleanup review."
+            if attention
+            else "I do not see a major cleanup signal that needs to interrupt this conversation."
+        )
         parts = [
             synopsis,
             "",
-            f"SRT-1 repository understanding currently sees {file_count} files and {symbol_count} symbols.",
+            attention_text,
         ]
-        if file_lines:
-            parts.extend(["", "Relevant repository evidence:", *file_lines])
-        if finding_bits:
-            parts.extend(["", "Current findings: " + "; ".join(finding_bits)])
         parts.extend([
             "",
-            "No Seed was created and no write scope was granted. To change code, create a scoped WorkCell seed.",
+            "Good next moves:",
+            "- Ask me to explain the project in plain language.",
+            "- Ask what is risky or confusing.",
+            "- Ask me to help choose the first safe piece of work.",
         ])
         return {
             "status": "ok",
@@ -3961,6 +4015,9 @@ class SRT1Engine:
         text = re.sub(r"[\u2500-\u257F\u2190-\u21FF\u2600-\u27BF]", " ", text)
         text = re.sub(r"^\s*[-*>#]+\s*", "", text, flags=re.MULTILINE)
         text = re.sub(r"[*_`]", "", text)
+        text = re.sub(r"\bWorkCells?\b", "safe work areas", text)
+        text = re.sub(r"\bFileCells?\b", "file-level project notes", text)
+        text = re.sub(r"\bSeed Queue\b", "work tracker", text, flags=re.IGNORECASE)
         text = re.sub(r"\s+", " ", text).strip()
         if len(text) > limit:
             text = text[:limit].rsplit(" ", 1)[0].rstrip() + "..."

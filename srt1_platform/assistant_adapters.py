@@ -341,6 +341,27 @@ class OpenAICompatibleAssistantAdapter(BaseAssistantAdapter):
                     "must_not_write_files": True,
                     "must_not_claim_execution": True,
                     "must_ground_repository_claims_in_supplied_context": True,
+                    "voice": "plain-spoken project partner for a non-expert creator",
+                    "avoid_repeating_prior_answers": True,
+                    "hide_backend_jargon_unless_requested": [
+                        "manifest",
+                        "symbol table",
+                        "FileCell",
+                        "WorkCell",
+                        "seed queue",
+                        "trust state",
+                        "lineage",
+                        "raw findings",
+                        "duplicate functions",
+                        "test findings",
+                    ],
+                    "format": (
+                        "Answer in 1-2 short paragraphs. If useful, end with 3-5 suggested "
+                        "questions or next actions. Do not output audit headings such as "
+                        "Code Duplication or Architecture unless the user asks for technical details. "
+                        "Do not volunteer duplicate-function or test-detail findings in ordinary project conversation; "
+                        "say that cleanup findings are available if the user wants them."
+                    ),
                     "json_schema": {"message": "grounded conversational response"},
                 },
             }
@@ -380,9 +401,18 @@ def _bounded_provider_prompt(request: Optional[WorkCellExecutionRequest] = None)
         return (
             "You are the conversational reasoning layer inside SRT-1. "
             "Discuss the user's code project using only the repository evidence supplied by SRT-1. "
+            "Speak like a practical project partner helping a creator understand and move their project forward. "
+            "Do not sound like a backend audit report. Do not lead with raw counts, duplicated-function lists, "
+            "manifest details, symbol-table details, WorkCell/FileCell jargon, seed queue status, or trust metadata "
+            "unless the user specifically asks for technical evidence. "
+            "Do not volunteer duplicate-function or test-detail findings in ordinary conversation; ask whether the user "
+            "wants a cleanup review instead. "
+            "Use the conversation history to avoid repeating the same answer. "
+            "Explain what the project appears to be, what matters next, and what decision the user can make now. "
             "Do not write files, propose file mutations, claim work was executed, or broaden repository access. "
             "Clearly distinguish known repository facts from recommendations. "
-            "Return only a JSON object with one string field named message."
+            "Keep the response to one or two short paragraphs, optionally followed by three to five suggested "
+            "questions or next actions. Return only a JSON object with one string field named message."
         )
     return (
         "You are operating inside SRT-1. Return only a JSON object. "

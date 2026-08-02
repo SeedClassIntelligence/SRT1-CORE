@@ -109,6 +109,31 @@ class WorkCellRuntimeTests(unittest.TestCase):
 
         self.assertEqual(selected["owned_paths"], ["srt1_platform/workcell.py"])
 
+    def test_seed_execution_respects_experience_page_scope_alias(self):
+        with tempfile.TemporaryDirectory() as repo:
+            registry = WorkCellRegistry(repo_path=repo)
+            execution = registry.activate_execution(
+                queue_seed_id="seed_0001_experience_scope",
+                objective=(
+                    "Set up focused work for release pass 2 selection verification. "
+                    "Keep it scoped to the Experience page only."
+                ),
+                manifest={
+                    "integrity": {"manifest_hash": "manifest_123"},
+                    "file_manifest": [
+                        {"file_path": "srt1_platform/pwa/experience.html"},
+                        {"file_path": "srt1_platform/verification.py"},
+                    ],
+                },
+            )
+            summary = registry.summary()
+            selected = [
+                wc for wc in summary["workcells"]
+                if wc["workcell_id"] == execution.workcell_id
+            ][0]
+
+        self.assertEqual(selected["owned_paths"], ["srt1_platform/pwa/experience.html"])
+
     def test_workcell_registry_creates_execution_package_with_workcell_md(self):
         with tempfile.TemporaryDirectory() as repo:
             registry = WorkCellRegistry(repo_path=repo)

@@ -107,6 +107,15 @@ class WorkCellExecution:
 class WorkCellRegistry:
     """Persistent WorkCell registry plus seed-activated execution records."""
 
+    _OBJECTIVE_PATH_ALIASES = {
+        "experience page": "srt1_platform/pwa/experience.html",
+        "experience workspace": "srt1_platform/pwa/experience.html",
+        "standard experience": "srt1_platform/pwa/experience.html",
+        "consumer workspace": "srt1_platform/pwa/experience.html",
+        "front-facing workspace": "srt1_platform/pwa/experience.html",
+        "experience.html": "srt1_platform/pwa/experience.html",
+    }
+
     def __init__(self, repo_path: str, registry_dir: Optional[str] = None):
         self.repo_path = os.path.realpath(repo_path)
         self.registry_dir = registry_dir or os.path.join(self.repo_path, ".srt1", "workcells")
@@ -279,6 +288,15 @@ class WorkCellRegistry:
         manifest = manifest or {}
         workcells = self.populate_from_manifest(manifest)
         objective_lc = (objective or "").lower()
+
+        for alias, target_path in self._OBJECTIVE_PATH_ALIASES.items():
+            if alias not in objective_lc:
+                continue
+            target_lc = target_path.lower().replace("\\", "/")
+            for workcell in workcells:
+                path = workcell.owned_paths[0] if workcell.owned_paths else ""
+                if path.lower().replace("\\", "/") == target_lc:
+                    return workcell
 
         best_match = None
         best_score = 0
