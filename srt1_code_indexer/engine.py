@@ -3809,6 +3809,7 @@ class SRT1Engine:
         files = self.manifest.get("file_manifest", [])
         workcell_status = self._get_workcell_status() or {}
         executions = workcell_status.get("executions", []) if isinstance(workcell_status, dict) else []
+        routing = self._load_routing_intelligence_summary()
         context = {
             "repository": os.path.basename(self.repo_path),
             "synopsis": self.synopsis,
@@ -3818,6 +3819,7 @@ class SRT1Engine:
                 "symbols": metadata.get("total_symbols_indexed", sum(len(items) for items in self.symbol_table.values())),
                 "sample_paths": [item.get("file_path") for item in files[:40] if item.get("file_path")],
             },
+            "routing_intelligence": routing,
             "retrieved_repository_evidence": self._build_project_conversation_context(message),
             "continuity": {
                 "active_seed": self._get_active_seed_identity(),
@@ -3880,11 +3882,102 @@ class SRT1Engine:
             "message": str(content or "The configured assistant returned no conversational message."),
             "provider": response.get("provider") or configs[0].get("provider") or configs[0].get("type"),
             "model": response.get("model") or configs[0].get("model"),
-            "grounded_by": "SRT-1 repository synopsis, manifest, continuity, and WorkCell state",
+            "grounded_by": "SRT-1 repository synopsis, manifest, routing intelligence, continuity, and WorkCell state",
+            "repository_reference": self._project_conversation_reference(routing),
+            "suggestions": self._project_conversation_suggestions(message),
             "execution_created": False,
             "write_scope_granted": False,
             "secret_persisted": False,
         }
+
+    def _load_routing_intelligence_summary(self) -> Dict[str, Any]:
+        """Load the compact SRT-1 routing layer created during repo activation."""
+        path = os.path.join(self.repo_path, ".srt1", "context", "routing_intelligence.json")
+        try:
+            with open(path, "r", encoding="utf-8") as handle:
+                data = json.load(handle)
+        except Exception:
+            return {
+                "status": "unavailable",
+                "path": path,
+                "freshness_state": "unknown",
+                "instruction_sources": [],
+                "routes": [],
+                "coverage": {},
+            }
+        sources = data.get("instruction_sources", []) or []
+        routes = data.get("route_index", []) or []
+        return {
+            "status": "ready",
+            "path": path,
+            "freshness_state": data.get("freshness_state") or "unknown",
+            "manifest_hash": data.get("manifest_hash"),
+            "instruction_sources": [
+                {
+                    "path": item.get("path"),
+                    "scope": item.get("scope"),
+                    "freshness_state": item.get("freshness_state"),
+                    "mutation_policy": item.get("mutation_policy"),
+                }
+                for item in sources[:12]
+            ],
+            "routes": [
+                {
+                    "route_id": item.get("route_id"),
+                    "scope": item.get("scope"),
+                    "files": (item.get("files") or [])[:8],
+                    "tests": (item.get("tests") or [])[:5],
+                    "instructions": (item.get("instructions") or [])[:5],
+                }
+                for item in routes[:12]
+            ],
+            "coverage": data.get("coverage") or {
+                "instruction_sources": len(sources),
+                "routes": len(routes),
+            },
+        }
+
+    def _project_conversation_reference(self, routing: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        routing = routing or self._load_routing_intelligence_summary()
+        metadata = self.manifest.get("metadata", {}) if isinstance(self.manifest, dict) else {}
+        files = self.manifest.get("file_manifest", []) if isinstance(self.manifest, dict) else []
+        return {
+            "title": "SRT-1 project reference",
+            "status": routing.get("status", "unavailable"),
+            "freshness_state": routing.get("freshness_state", "unknown"),
+            "files_indexed": metadata.get("total_files_scanned", len(files)),
+            "symbols_indexed": metadata.get(
+                "total_symbols_indexed",
+                sum(len(items) for items in getattr(self, "symbol_table", {}).values()),
+            ),
+            "instruction_sources": (routing.get("coverage") or {}).get(
+                "instruction_sources",
+                len(routing.get("instruction_sources") or []),
+            ),
+            "routes": (routing.get("coverage") or {}).get("routes", len(routing.get("routes") or [])),
+            "policy": "SRT-1 reference first; source reread only when scope, freshness, or verification requires it.",
+        }
+
+    def _project_conversation_suggestions(self, message: str = "") -> List[Dict[str, str]]:
+        text = str(message or "").lower()
+        if "risk" in text or "confusing" in text:
+            return [
+                {"label": "Turn risks into a plan", "command": "Turn the project risks into a simple prioritized plan."},
+                {"label": "Pick the first safe fix", "command": "Help me pick the first safe fix."},
+                {"label": "Show what SRT-1 knows", "command": "Summarize what SRT-1 already knows about this project."},
+            ]
+        if "plan" in text:
+            return [
+                {"label": "Create first WorkCell", "command": "Create a focused first WorkCell from this plan."},
+                {"label": "Explain the plan plainly", "command": "Explain this plan in plain language."},
+                {"label": "What could block this?", "command": "What could block this plan?"},
+            ]
+        return [
+            {"label": "What should I understand first?", "command": "What should I understand first about this project?"},
+            {"label": "What is risky or confusing?", "command": "What is risky or confusing in this project?"},
+            {"label": "What should we improve next?", "command": "What should we improve next?"},
+            {"label": "Create a simple plan", "command": "Create a simple plan with me."},
+        ]
 
     def _project_conversation_response_preview(self, content: str, limit: int = 1800) -> str:
         """Keep provider-backed project chat out of raw audit-report posture."""
@@ -3979,7 +4072,9 @@ class SRT1Engine:
             "message": "\n".join(parts),
             "provider": "srt1_core",
             "model": "deterministic_repository_understanding",
-            "grounded_by": "SRT-1 repository synopsis, manifest, continuity, and WorkCell state",
+            "grounded_by": "SRT-1 repository synopsis, manifest, routing intelligence, continuity, and WorkCell state",
+            "repository_reference": self._project_conversation_reference(),
+            "suggestions": self._project_conversation_suggestions(message),
             "execution_created": False,
             "write_scope_granted": False,
             "secret_persisted": False,

@@ -13,6 +13,11 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
+try:
+    from srt1_platform.routing_intelligence import write_routing_intelligence
+except Exception:  # pragma: no cover - activation must fail closed if optional import breaks
+    write_routing_intelligence = None
+
 
 def _now() -> str:
     return datetime.now().isoformat()
@@ -33,6 +38,10 @@ class RepositoryRecord:
     active: bool = False
     runtime_port: Optional[int] = None
     manifest_hash: Optional[str] = None
+    routing_intelligence_path: Optional[str] = None
+    routing_intelligence_status: str = "unknown"
+    route_count: int = 0
+    instruction_source_count: int = 0
     file_count: int = 0
     workcell_count: int = 0
     filecell_count: int = 0
@@ -104,6 +113,29 @@ class RepositoryActivationRegistry:
             "last_indexed_at": _now() if manifest_hash else None,
         }
 
+    def _refresh_routing_intelligence(
+        self,
+        repo_path: str,
+        manifest: Optional[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        if not manifest or not write_routing_intelligence:
+            return {
+                "status": "unknown",
+                "path": None,
+                "routes": 0,
+                "instruction_sources": 0,
+            }
+        try:
+            return write_routing_intelligence(repo_path, manifest)
+        except Exception as exc:
+            return {
+                "status": "degraded",
+                "path": None,
+                "routes": 0,
+                "instruction_sources": 0,
+                "degradation_reason": type(exc).__name__,
+            }
+
     def register_current(
         self,
         repo_path: str,
@@ -127,8 +159,13 @@ class RepositoryActivationRegistry:
         record.name = os.path.basename(real_path) or real_path
         record.path = real_path
         record.runtime_port = runtime_port
+        routing = self._refresh_routing_intelligence(real_path, manifest)
         record.status = "ready" if summary["manifest_hash"] else "registered"
         record.manifest_hash = summary["manifest_hash"]
+        record.routing_intelligence_path = routing.get("path")
+        record.routing_intelligence_status = routing.get("status", "unknown")
+        record.route_count = int(routing.get("routes") or 0)
+        record.instruction_source_count = int(routing.get("instruction_sources") or 0)
         record.file_count = summary["file_count"]
         record.filecell_count = summary["filecell_count"]
         record.workcell_count = summary["workcell_count"]

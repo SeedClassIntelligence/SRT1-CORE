@@ -23,25 +23,39 @@ class RecordingSeedQueue(engine_module.SCIASeedQueue):
 
 class TaskResponseIdentityTests(unittest.TestCase):
     def test_project_conversation_without_provider_uses_local_understanding(self):
-        engine = engine_module.SRT1Engine.__new__(engine_module.SRT1Engine)
-        engine.repo_path = "C:/project"
-        engine.synopsis = "Canonical project synopsis"
-        engine.manifest = {
-            "metadata": {"total_files_scanned": 2, "total_symbols_indexed": 4},
-            "integrity": {"manifest_hash": "manifest-123"},
-            "file_manifest": [{"file_path": "app.py"}, {"file_path": "tests/test_app.py"}],
-        }
-        engine.symbol_table = {"app.py": [{"name": "main", "type": "function", "line": 1}]}
-        engine.curation_report = {"functional_overlaps": [{"name": "duplicate"}]}
+        with tempfile.TemporaryDirectory() as repo:
+            routing_dir = Path(repo) / ".srt1" / "context"
+            routing_dir.mkdir(parents=True)
+            (routing_dir / "routing_intelligence.json").write_text(json.dumps({
+                "freshness_state": "fresh",
+                "manifest_hash": "manifest-123",
+                "coverage": {"instruction_sources": 1, "routes": 2},
+                "instruction_sources": [{"path": "AGENTS.md", "scope": "repository"}],
+                "route_index": [{"route_id": "src", "files": ["app.py"]}],
+            }), encoding="utf-8")
+            engine = engine_module.SRT1Engine.__new__(engine_module.SRT1Engine)
+            engine.repo_path = repo
+            engine.synopsis = "Canonical project synopsis"
+            engine.manifest = {
+                "metadata": {"total_files_scanned": 2, "total_symbols_indexed": 4},
+                "integrity": {"manifest_hash": "manifest-123"},
+                "file_manifest": [{"file_path": "app.py"}, {"file_path": "tests/test_app.py"}],
+            }
+            engine.symbol_table = {"app.py": [{"name": "main", "type": "function", "line": 1}]}
+            engine.curation_report = {"functional_overlaps": [{"name": "duplicate"}]}
 
-        result = engine._project_conversation({
-            "message": "Explain this project",
-            "assistant_credentials": {"mode": "session", "provider_keys": {}},
-        })
+            result = engine._project_conversation({
+                "message": "Explain this project",
+                "assistant_credentials": {"mode": "session", "provider_keys": {}},
+            })
 
         self.assertEqual(result["status"], "ok")
         self.assertEqual(result["provider"], "srt1_core")
         self.assertIn("Canonical project synopsis", result["message"])
+        self.assertIn("routing intelligence", result["grounded_by"])
+        self.assertEqual(result["repository_reference"]["status"], "ready")
+        self.assertEqual(result["repository_reference"]["routes"], 2)
+        self.assertTrue(result["suggestions"])
         self.assertNotIn("2 files", result["message"])
         self.assertNotIn("Relevant repository evidence", result["message"])
         self.assertFalse(result["execution_created"])
@@ -88,6 +102,24 @@ class TaskResponseIdentityTests(unittest.TestCase):
         self.assertNotIn("repo intelligence surfaces", result["message"])
         self.assertIn("Good next moves:", result["message"])
 
+    def test_project_conversation_reference_degrades_when_routing_missing(self):
+        engine = engine_module.SRT1Engine.__new__(engine_module.SRT1Engine)
+        engine.repo_path = "C:/missing-routing"
+        engine.synopsis = "Plain synopsis"
+        engine.manifest = {"metadata": {}, "file_manifest": []}
+        engine.symbol_table = {}
+        engine.curation_report = {}
+
+        result = engine._project_conversation({
+            "message": "Explain this project",
+            "assistant_credentials": {"mode": "session", "provider_keys": {}},
+        })
+
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual(result["repository_reference"]["status"], "unavailable")
+        self.assertEqual(result["repository_reference"]["freshness_state"], "unknown")
+        self.assertFalse(result["execution_created"])
+
     def test_project_conversation_uses_srt1_context_without_creating_execution(self):
         engine = engine_module.SRT1Engine.__new__(engine_module.SRT1Engine)
         engine.repo_path = "C:/project"
@@ -132,6 +164,9 @@ class TaskResponseIdentityTests(unittest.TestCase):
 
         self.assertEqual(result["status"], "ok")
         self.assertEqual(result["message"], "Grounded response")
+        self.assertIn("routing_intelligence", captured["request"].blueprint)
+        self.assertIn("repository_reference", result)
+        self.assertTrue(result["suggestions"])
         self.assertFalse(result["execution_created"])
         self.assertFalse(result["write_scope_granted"])
         self.assertFalse(result["secret_persisted"])

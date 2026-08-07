@@ -1049,6 +1049,28 @@ function projectConversationSuggestions() {
   ];
 }
 
+function projectReferenceFacts(reference = {}) {
+  if (!reference || typeof reference !== 'object') return [];
+  return [
+    { label: 'Reference layer', value: reference.status || 'unknown' },
+    { label: 'Freshness', value: reference.freshness_state || 'unknown' },
+    { label: 'Files indexed', value: reference.files_indexed ?? 'unknown' },
+    { label: 'Routes', value: reference.routes ?? 0 },
+    { label: 'Instruction sources', value: reference.instruction_sources ?? 0 }
+  ];
+}
+
+function showProjectReference(reference = {}, provider = 'SRT-1') {
+  if (!reference || typeof reference !== 'object') return;
+  addContextCard({
+    title: reference.title || 'SRT-1 project reference',
+    meta: provider,
+    body: reference.policy || 'SRT-1 is using its repository reference layer before broad source rereads.',
+    facts: projectReferenceFacts(reference),
+    tone: reference.status === 'ready' ? 'ready' : 'warn'
+  });
+}
+
 function projectSafetyMeta(provider = 'SRT-1') {
   return '';
 }
@@ -1527,9 +1549,10 @@ async function converseAboutProject(message) {
       });
       projectConversationHistory.push({ role: 'user', content: message });
       projectConversationHistory.push({ role: 'assistant', content: result.message });
+      showProjectReference(result.repository_reference, result.provider || 'srt1_core');
       addSystemMessage(result.message, {
         meta: projectSafetyMeta(result.provider || 'srt1_core'),
-        suggestions: projectConversationSuggestions()
+        suggestions: result.suggestions || projectConversationSuggestions()
       });
     } catch (_) {
       if (understanding) {
@@ -1561,9 +1584,10 @@ async function converseAboutProject(message) {
   });
   projectConversationHistory.push({ role: 'user', content: message });
   projectConversationHistory.push({ role: 'assistant', content: result.message });
+  showProjectReference(result.repository_reference, result.provider || session.provider);
   addSystemMessage(result.message, {
     meta: projectSafetyMeta(result.provider || session.provider),
-    suggestions: projectConversationSuggestions()
+    suggestions: result.suggestions || projectConversationSuggestions()
   });
 }
 

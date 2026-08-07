@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,6 +10,75 @@ from srt1_platform.workcell import WorkCellRegistry
 
 
 class RepositoryActivationTests(unittest.TestCase):
+    def test_register_current_generates_routing_intelligence_from_manifest(self):
+        with tempfile.TemporaryDirectory() as repo:
+            Path(repo, "AGENTS.md").write_text(
+                "Use SRT-1 routing before broad repository rereads.\n",
+                encoding="utf-8",
+            )
+            Path(repo, "src").mkdir()
+            Path(repo, "tests").mkdir()
+            registry = RepositoryActivationRegistry(
+                state_dir=str(Path(repo) / ".srt1" / "repositories")
+            )
+            record = registry.register_current(
+                repo_path=repo,
+                runtime_port=7483,
+                manifest={
+                    "integrity": {"manifest_hash": "manifest_routes"},
+                    "file_manifest": [
+                        {"file_path": "src/auth.py"},
+                        {"file_path": "tests/test_auth.py"},
+                    ],
+                    "symbol_table": {
+                        "src/auth.py": [
+                            {"name": "login_user", "qualified_name": "auth.login_user"}
+                        ]
+                    },
+                },
+                workcell_count=2,
+            )
+            routing_path = Path(record.routing_intelligence_path)
+            routing_path_exists = routing_path.exists()
+            routing = json.loads(routing_path.read_text(encoding="utf-8"))
+
+        self.assertEqual(record.routing_intelligence_status, "ready")
+        self.assertEqual(record.instruction_source_count, 1)
+        self.assertGreaterEqual(record.route_count, 1)
+        self.assertTrue(routing_path_exists)
+        self.assertEqual(routing["manifest_hash"], "manifest_routes")
+        self.assertEqual(
+            routing["standing_instruction_policy"],
+            "source_owned_read_only_unless_authorized",
+        )
+        self.assertEqual(routing["instruction_sources"][0]["path"], "AGENTS.md")
+        self.assertEqual(
+            routing["instruction_sources"][0]["mutation_policy"],
+            "read_only_unless_authorized",
+        )
+        self.assertIn("src", {route["route_id"] for route in routing["route_index"]})
+
+    def test_routing_intelligence_does_not_mutate_instruction_files(self):
+        with tempfile.TemporaryDirectory() as repo:
+            agents = Path(repo, "AGENTS.md")
+            original = "Original owner instructions stay source truth.\n"
+            agents.write_text(original, encoding="utf-8")
+            before = agents.read_text(encoding="utf-8")
+            registry = RepositoryActivationRegistry(
+                state_dir=str(Path(repo) / ".srt1" / "repositories")
+            )
+            registry.register_current(
+                repo_path=repo,
+                manifest={
+                    "integrity": {"manifest_hash": "manifest_no_mutation"},
+                    "file_manifest": [{"file_path": "app.py"}],
+                },
+                workcell_count=1,
+            )
+            after = agents.read_text(encoding="utf-8")
+
+        self.assertEqual(after, before)
+
     def test_registry_registers_active_repository_with_manifest_counts(self):
         with tempfile.TemporaryDirectory() as repo:
             registry = RepositoryActivationRegistry(

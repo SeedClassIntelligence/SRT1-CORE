@@ -96,10 +96,13 @@ SRT-1 Core is release-clean when all of these are true:
 10. No Enterprise/private files or implementation are shipped in public Core.
 11. Tests pass for the release-critical paths.
 12. Stable instruction files are not mutated by generated context, recall,
-   reinjection, Repository Understanding, or WorkCell execution.
+    reinjection, Repository Understanding, or WorkCell execution.
 13. Repository intelligence benchmarks are produced for coverage, routing,
-   context reduction, freshness, and incremental update cost.
-14. Git status contains only intentional Core changes before commit and push.
+    context reduction, freshness, and incremental update cost.
+14. SRT-1 demonstrates routing intelligence from stable instruction sources:
+    it fingerprints instruction files, extracts guidance, builds route/context
+    intelligence, and forces bounded rereads when source evidence is stale.
+15. Git status contains only intentional Core changes before commit and push.
 
 ## Public Core Boundary
 
@@ -223,6 +226,29 @@ Benchmark claims must stay evidence-backed. SRT-1 may report estimates and
 confidence levels, but must not claim near-perfect repository understanding
 without a reproducible benchmark result and source evidence.
 
+### Gate 2C: Routing Intelligence Gate
+
+Verify that SRT-1 operationalizes stable repository instruction files without
+rewriting them during normal use.
+
+Minimum evidence:
+
+- `AGENTS.md`, `CLAUDE.md`, `.cursorrules`, README, and architecture/build docs
+  are fingerprinted as stable source truth;
+- extracted guidance records source path, scope, freshness, and mutation policy;
+- route intelligence maps user intent to relevant instructions, files, tests,
+  WorkCells, and forbidden paths;
+- focused context packets are built from SRT-1-owned intelligence before broad
+  source rereads;
+- changed instruction fingerprints invalidate only affected routing/context
+  intelligence when possible;
+- source instruction files are modified only in explicit editing mode;
+- context reduction is measured against a full-repository reread baseline.
+
+Reference:
+
+- `docs/recovery/SRT1_ROUTING_INTELLIGENCE_PROCESS.md`
+
 ### Gate 3: WorkCell Boundary Gate
 
 Verify:
@@ -311,6 +337,119 @@ Current state from SRT-1 generated context:
 
 Therefore, SRT-1 is runtime-capable but not release-clean until the gates above
 are satisfied.
+
+## Next Release Stages
+
+These stages are the active release-build queue. They are ordered by proof, not
+by feature excitement.
+
+### Stage 1: Repository Reference Layer
+
+Goal:
+
+```text
+SRT-1 becomes the first point of reference after repository activation.
+```
+
+Required proof:
+
+- repository activation writes `routing_intelligence.json`;
+- stable instruction files are fingerprinted, not rewritten;
+- route intelligence is built from manifest/source evidence;
+- WorkCell/context requests can cite SRT-1-owned routing intelligence;
+- assistants are directed to query SRT-1 before broad repo rereads.
+
+Release value:
+
+```text
+This is the mechanism that stops assistants from rereading the whole repo over
+and over again.
+```
+
+### Stage 2: Conversational Project Understanding
+
+Goal:
+
+```text
+The Experience surface uses SRT-1 repo intelligence to discuss the project in
+plain language.
+```
+
+Required proof:
+
+- `Explain this project` answers from synopsis, manifest, and routing evidence;
+- technical metadata stays in the side rail, not the chat thread;
+- suggested follow-up questions guide nontechnical users;
+- provider-backed responses use SRT-1 context instead of generic model guesses;
+- no API key is required for basic project explanation.
+
+### Stage 3: Bounded WorkCell Execution Proof
+
+Goal:
+
+```text
+An assistant can perform one narrow task inside one secured WorkCell.
+```
+
+Required proof:
+
+- user plants a seed from the Experience surface;
+- SRT-1 creates/selects the WorkCell;
+- allowed paths are explicit and minimal;
+- provider/Codex handoff receives only bounded package context;
+- proposed changes outside the WorkCell are blocked;
+- approved in-scope change is applied or prepared as a proposal;
+- verification runs;
+- timeline records dispatch, stop/pause, verification, and review.
+
+### Stage 4: Human Review And Approval Loop
+
+Goal:
+
+```text
+The user can see what changed, accept it, return it, or stop it.
+```
+
+Required proof:
+
+- WorkCell dashboard shows current job, changed files, proposals, and status;
+- approval/revision actions update Continuity state;
+- failed or stopped work remains visible;
+- no hidden backend-only flow is required for normal use.
+
+### Stage 5: Trust And Signing Readiness
+
+Goal:
+
+```text
+Every level of work can carry Seed Signature trust metadata without shipping
+private signing implementation in Core.
+```
+
+Required proof:
+
+- unsigned/unverified/missing-lineage work is visible;
+- Seed Signature is represented as external attribution/signing authority;
+- Core stores only public metadata such as signature id, certificate URL,
+  lineage, and verification state;
+- unavailable signing fails closed.
+
+### Stage 6: Release Packaging
+
+Goal:
+
+```text
+SRT-1 Core is installable, usable, testable, and public-safe.
+```
+
+Required proof:
+
+- docs match product behavior;
+- public website and Experience flow point to the correct entry points;
+- full tests and syntax checks pass;
+- boundary scan is clean;
+- Git status contains only intentional Core changes;
+- push happens only after explicit approval.
 
 ## Operating Rule For Future Work
 
