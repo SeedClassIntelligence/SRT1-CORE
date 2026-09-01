@@ -61,6 +61,8 @@ class AuthorityClientTests(unittest.TestCase):
         self.assertTrue(status["available"])
         self.assertEqual(status["endpoint"], "https://signature.example")
         self.assertTrue(status["api_key_present"])
+        self.assertTrue(status["bridge_configured"])
+        self.assertFalse(status["direct_signing_available"])
         self.assertNotIn("alias-session-key", json.dumps(status))
 
     def test_required_authority_fails_without_fake_signature(self):
@@ -109,6 +111,65 @@ class AuthorityClientTests(unittest.TestCase):
         self.assertEqual(payload["phase"], "change_proposal_apply")
         self.assertIn("content_hash", payload["artifact"])
         self.assertEqual(payload["artifact"]["operation_type"], "change_proposal_apply")
+
+    def test_seed_signature_bridge_alias_does_not_call_direct_signing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env_file = Path(tmp) / ".env"
+            env_file.write_text(
+                "SEED_SIGNATURE_API_URL=https://signature.example\n"
+                "SEED_SIGNATURE_API_KEY=platform-key\n",
+                encoding="utf-8",
+            )
+            env_patch = {
+                "SRT1_ENV_FILE": str(env_file),
+                "SRT1_AUTHORITY_ENDPOINT": "",
+                "SRT1_AUTHORITY_API_KEY": "",
+                "SEED_SIGNATURE_API_URL": "",
+                "SEED_SIGNATURE_API_KEY": "",
+            }
+            with patch.dict("os.environ", env_patch, clear=False):
+                for key in list(env_patch.keys())[1:]:
+                    del __import__("os").environ[key]
+                client = AuthorityClient()
+
+        with patch("urllib.request.urlopen") as urlopen:
+            record = client.sign({"artifact": "manifest"}, phase="manifest")
+
+        self.assertEqual(record.status, "unsigned")
+        self.assertFalse(record.authority_issued)
+        urlopen.assert_not_called()
+
+    def test_required_direct_signing_fails_closed_for_bridge_only_config(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env_file = Path(tmp) / ".env"
+            env_file.write_text(
+                "SEED_SIGNATURE_API_URL=https://signature.example\n"
+                "SEED_SIGNATURE_API_KEY=platform-key\n",
+                encoding="utf-8",
+            )
+            env_patch = {
+                "SRT1_ENV_FILE": str(env_file),
+                "SRT1_AUTHORITY_ENDPOINT": "",
+                "SRT1_AUTHORITY_API_KEY": "",
+                "SEED_SIGNATURE_API_URL": "",
+                "SEED_SIGNATURE_API_KEY": "",
+            }
+            with patch.dict("os.environ", env_patch, clear=False):
+                for key in list(env_patch.keys())[1:]:
+                    del __import__("os").environ[key]
+                client = AuthorityClient()
+
+        with patch("urllib.request.urlopen") as urlopen:
+            record = client.sign(
+                {"artifact": "proposal"},
+                phase="source_mutation",
+                require_authority=True,
+            )
+
+        self.assertEqual(record.status, "failed")
+        self.assertFalse(record.authority_issued)
+        self.assertIn("direct authority signing", record.degradation_reason)
+        urlopen.assert_not_called()
 
     def test_widget_session_calls_external_authority_without_exposing_key(self):
         client = AuthorityClient(endpoint="https://signature.example", api_key="session-key")
@@ -203,7 +264,7 @@ class AuthorityClientTests(unittest.TestCase):
         self.assertFalse(status["connected"])
         self.assertFalse(status["core_contains_private_signing"])
         self.assertTrue(status["signing_required_for_source_mutation"])
-        self.assertEqual(status["source_mutation_policy"], "blocked_without_authority_signature")
+        self.assertEqual(status["source_mutation_policy"], "blocked_until_direct_authority_signing_is_configured")
         self.assertEqual(status["creator_signup_policy"], "embedded_seed_signature_platform_identity")
         self.assertIn("registered SRT1 platform", status["platform_identity_flow"])
 
@@ -218,6 +279,7 @@ class AuthorityClientTests(unittest.TestCase):
 
         self.assertTrue(status["configured"])
         self.assertFalse(status["connected"])
+        self.assertTrue(status["direct_signing_available"])
         self.assertEqual(status["trust_state"]["verification"], "unverified")
 
     def test_engine_seed_signature_probe_requires_external_authority(self):

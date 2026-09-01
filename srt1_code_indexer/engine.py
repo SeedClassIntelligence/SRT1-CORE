@@ -509,6 +509,8 @@ class SRT1Engine:
             }
         configured = bool(signing_client and getattr(signing_client, "is_available", False))
         connected = bool(getattr(self, "_seed_signature_connection_verified", False))
+        direct_signing_available = bool(raw.get("direct_signing_available", False))
+        bridge_configured = bool(raw.get("bridge_configured", configured))
         signup_url = (
             os.environ.get("SRT1_SEED_SIGNATURE_APP_URL")
             or os.environ.get("SEED_SIGNATURE_APP_URL")
@@ -520,6 +522,9 @@ class SRT1Engine:
             **raw,
             "configured": configured,
             "connected": connected,
+            "widget_bridge_configured": bridge_configured,
+            "widget_bridge_connected": connected,
+            "direct_signing_available": direct_signing_available,
             "signature_authority": "seed_signature_external",
             "core_contains_private_signing": False,
             "creator_signup_url": signup_url,
@@ -527,7 +532,11 @@ class SRT1Engine:
             "creator_signup_policy": "embedded_seed_signature_platform_identity",
             "platform_identity_flow": "SRT1 requests a short-lived Seed Signature widget session; Seed Signature resolves or creates the creator identity under the registered SRT1 platform.",
             "signing_required_for_source_mutation": True,
-            "source_mutation_policy": "blocked_without_authority_signature",
+            "source_mutation_policy": (
+                "authority_signature_available"
+                if direct_signing_available
+                else "blocked_until_direct_authority_signing_is_configured"
+            ),
             "trust_state": {
                 "signature": "signed" if connected else "unsigned",
                 "verification": "verified" if connected else "unverified",
@@ -538,12 +547,19 @@ class SRT1Engine:
     def _probe_seed_signature_authority(self) -> Dict[str, Any]:
         """Attempt a non-mutating authority signature probe."""
         status = self._get_seed_signature_status()
-        if not status.get("connected"):
+        if not status.get("configured"):
             return {
                 **status,
                 "status": "unavailable",
                 "probe": "not_run",
                 "error": "External Seed Signature authority is not configured",
+            }
+        if not status.get("direct_signing_available"):
+            return {
+                **status,
+                "status": "bridge_configured",
+                "probe": "not_run",
+                "error": "Widget/session bridge is configured; direct authority signing endpoint is not configured.",
             }
         result = self._sign_artifact(
             {

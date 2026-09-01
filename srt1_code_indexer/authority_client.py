@@ -187,17 +187,29 @@ class AuthorityClient:
         api_key: Optional[str] = None,
     ):
         load_srt1_env_file()
-        env_endpoint = os.environ.get("SRT1_AUTHORITY_ENDPOINT") or os.environ.get("SEED_SIGNATURE_API_URL") or ""
-        env_api_key = os.environ.get("SRT1_AUTHORITY_API_KEY") or os.environ.get("SEED_SIGNATURE_API_KEY") or ""
+        direct_endpoint = os.environ.get("SRT1_AUTHORITY_ENDPOINT") or ""
+        direct_api_key = os.environ.get("SRT1_AUTHORITY_API_KEY") or ""
+        bridge_endpoint = os.environ.get("SEED_SIGNATURE_API_URL") or ""
+        bridge_api_key = os.environ.get("SEED_SIGNATURE_API_KEY") or ""
+        env_endpoint = direct_endpoint or bridge_endpoint
+        env_api_key = direct_api_key or bridge_api_key
         self.endpoint = endpoint if endpoint is not None else env_endpoint
         self.api_key = api_key if api_key is not None else env_api_key
         self._available = bool(self.endpoint and self.api_key)
+        explicit_direct_config = bool(direct_endpoint and direct_api_key)
+        explicit_constructor_config = endpoint is not None or api_key is not None
+        self._direct_signing_available = bool(
+            self._available and (explicit_direct_config or explicit_constructor_config)
+        )
+        self._bridge_configured = bool(self.endpoint and self.api_key and not self._direct_signing_available)
 
         # Local signature chain (used when authority is unavailable)
         self._local_chain: List[ProvenanceRecord] = []
 
-        if self._available:
+        if self._available and self._direct_signing_available:
             logger.info("Authority service connected — signatures will be authority-issued.")
+        elif self._available:
+            logger.info("Seed Signature widget/session bridge configured; direct source signing is not configured.")
         else:
             logger.debug(
                 "Authority service not configured. "
@@ -215,6 +227,8 @@ class AuthorityClient:
         return {
             "status": "configured" if self._available else "unconfigured",
             "available": self._available,
+            "bridge_configured": self._bridge_configured,
+            "direct_signing_available": self._direct_signing_available,
             "endpoint_configured": bool(self.endpoint),
             "api_key_configured": bool(self.api_key),
             "endpoint": self.endpoint if self.endpoint else "",
@@ -317,13 +331,22 @@ class AuthorityClient:
             fallback record if the authority service is unavailable.
         """
         operation_type = str(phase or operation_type or "artifact")
-        if self._available:
+        if self._available and self._direct_signing_available:
             try:
                 return self._remote_sign(content, operation_type, metadata)
             except Exception as e:
                 logger.warning("Authority service could not issue a signature: %s", type(e).__name__)
                 if require_authority:
                     return self._failed_record(content, operation_type, metadata, str(e))
+
+        if self._available and not self._direct_signing_available:
+            reason = (
+                "Seed Signature widget/session bridge is configured, "
+                "but direct authority signing is not configured"
+            )
+            if require_authority:
+                return self._failed_record(content, operation_type, metadata, reason)
+            return self._local_sign(content, operation_type, metadata)
 
         if require_authority:
             return self._failed_record(
