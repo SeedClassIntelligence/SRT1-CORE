@@ -20,6 +20,8 @@ only detect local tampering via plain hashes.
 Configuration:
     SRT1_AUTHORITY_ENDPOINT  — Base URL of the authority service API
     SRT1_AUTHORITY_API_KEY   — API key for authentication
+    SEED_SIGNATURE_API_URL   — Alias accepted for SRT-1 platform integration
+    SEED_SIGNATURE_API_KEY   — Alias accepted for SRT-1 platform integration
 
 Usage:
     client = AuthorityClient()
@@ -45,10 +47,37 @@ import os
 import json
 import hashlib
 import logging
+import re
 from datetime import datetime, timezone
 from typing import Optional, Dict, Any, List
 
 logger = logging.getLogger("srt1.authority")
+
+
+def load_srt1_env_file(path: Optional[str] = None) -> Dict[str, str]:
+    """Load simple KEY=VALUE pairs from .env without overwriting process env."""
+    env_path = path or os.environ.get("SRT1_ENV_FILE") or os.path.join(os.getcwd(), ".env")
+    loaded: Dict[str, str] = {}
+    if not env_path or not os.path.exists(env_path):
+        return loaded
+
+    try:
+        with open(env_path, "r", encoding="utf-8") as handle:
+            for raw_line in handle:
+                line = raw_line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, value = line.split("=", 1)
+                key = key.strip()
+                if not key or not re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", key):
+                    continue
+                value = value.strip().strip('"').strip("'")
+                if key not in os.environ:
+                    os.environ[key] = value
+                    loaded[key] = value
+    except OSError:
+        logger.debug("Could not load SRT-1 .env file", exc_info=True)
+    return loaded
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -157,8 +186,11 @@ class AuthorityClient:
         endpoint: Optional[str] = None,
         api_key: Optional[str] = None,
     ):
-        self.endpoint = endpoint or os.environ.get("SRT1_AUTHORITY_ENDPOINT", "")
-        self.api_key = api_key or os.environ.get("SRT1_AUTHORITY_API_KEY", "")
+        load_srt1_env_file()
+        env_endpoint = os.environ.get("SRT1_AUTHORITY_ENDPOINT") or os.environ.get("SEED_SIGNATURE_API_URL") or ""
+        env_api_key = os.environ.get("SRT1_AUTHORITY_API_KEY") or os.environ.get("SEED_SIGNATURE_API_KEY") or ""
+        self.endpoint = endpoint if endpoint is not None else env_endpoint
+        self.api_key = api_key if api_key is not None else env_api_key
         self._available = bool(self.endpoint and self.api_key)
 
         # Local signature chain (used when authority is unavailable)
@@ -177,6 +209,85 @@ class AuthorityClient:
     def is_available(self) -> bool:
         """True if the authority service is configured and reachable."""
         return self._available
+
+    def status(self) -> Dict[str, Any]:
+        """Return public-safe configuration status without exposing secrets."""
+        return {
+            "status": "configured" if self._available else "unconfigured",
+            "available": self._available,
+            "endpoint_configured": bool(self.endpoint),
+            "api_key_configured": bool(self.api_key),
+            "endpoint": self.endpoint if self.endpoint else "",
+            "api_key_present": bool(self.api_key),
+            "api_key_preview": self._mask_secret(self.api_key),
+        }
+
+    def create_widget_session(
+        self,
+        context: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Request a short-lived Seed Signature widget session from the authority."""
+        if not self._available:
+            return {
+                "status": "unavailable",
+                "error": "External Seed Signature authority is not configured",
+            }
+        import urllib.request
+        import urllib.error
+
+        context = context or {}
+        payload = {
+            "external_user_id": str(
+                context.get("external_user_id")
+                or context.get("queue_seed_id")
+                or context.get("workcell_id")
+                or context.get("repo_path_hash")
+                or "srt1-user"
+            ),
+            "content_type": str(context.get("content_type") or "text"),
+            "title": str(
+                context.get("title")
+                or context.get("objective")
+                or context.get("repo")
+                or "SRT-1 artifact"
+            ),
+        }
+        url = self.endpoint.rstrip("/") + "/api/v1/embed/sessions"
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "X-Platform-API-Key": self.api_key,
+                "User-Agent": "SRT1-Core/2.1",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                result = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            return {"status": "failed", "error": f"Authority returned HTTP {exc.code}"}
+        except Exception as exc:
+            return {"status": "failed", "error": type(exc).__name__}
+
+        token = result.get("session_token") or result.get("sessionToken")
+        widget_url = result.get("widget_url") or result.get("widgetUrl")
+        if not token or not widget_url:
+            return {
+                "status": "failed",
+                "error": "Authority session response did not include token and widget URL",
+            }
+        if str(widget_url).startswith("/"):
+            from urllib.parse import urljoin
+            widget_url = urljoin(self.endpoint.rstrip("/") + "/", str(widget_url).lstrip("/"))
+        return {
+            "status": "ready",
+            "session_token": token,
+            "widget_url": widget_url,
+            "expires_at": result.get("expires_at") or result.get("expiresAt"),
+            "expires_in": result.get("expires_in") or result.get("expiresIn"),
+        }
 
     # ── SIGN ─────────────────────────────────────────────────────────────────
 
@@ -222,6 +333,14 @@ class AuthorityClient:
                 "External Seed Signature authority is unavailable",
             )
         return self._local_sign(content, operation_type, metadata)
+
+    @staticmethod
+    def _mask_secret(value: str) -> str:
+        if not value:
+            return ""
+        if len(value) <= 8:
+            return "***"
+        return value[:4] + "..." + value[-4:]
 
     # ── INJECT ───────────────────────────────────────────────────────────────
 
@@ -345,12 +464,16 @@ class AuthorityClient:
         )
 
         payload = {
-            "content_hash": content_hash,
-            "operation_type": operation_type,
-            "metadata": metadata or {},
-            "previous_signature": previous_sig,
-            "chain_position": len(self._local_chain),
-            "requested_at": datetime.now(tz=timezone.utc).isoformat(),
+            "artifact": {
+                "content_hash": content_hash,
+                "operation_type": operation_type,
+                "metadata": metadata or {},
+                "previous_signature": previous_sig,
+                "chain_position": len(self._local_chain),
+                "requested_at": datetime.now(tz=timezone.utc).isoformat(),
+            },
+            "signature_type": operation_type,
+            "phase": operation_type,
         }
 
         url = self.endpoint.rstrip("/") + "/sign"
@@ -375,17 +498,27 @@ class AuthorityClient:
         except urllib.error.URLError as e:
             raise ConnectionError(f"Cannot reach authority: {e.reason}")
 
+        seed_signature = result.get("seed_signature") if isinstance(result.get("seed_signature"), dict) else {}
         record = ProvenanceRecord(
-            signature_id=str(result.get("signature_id") or ""),
+            signature_id=str(
+                result.get("signature_id")
+                or seed_signature.get("signature_id")
+                or ""
+            ),
             operation_type=operation_type,
-            timestamp=result.get("timestamp", time.time()),
+            timestamp=result.get("timestamp") or seed_signature.get("timestamp") or time.time(),
             content_hash=content_hash,
             previous_signature=previous_sig,
             metadata=metadata or {},
             chain_position=len(self._local_chain),
             authority_issued=True,
             status="signed",
-            authority_id=result.get("authority_id") or result.get("issuer"),
+            authority_id=(
+                result.get("authority_id")
+                or result.get("issuer")
+                or result.get("authority")
+                or seed_signature.get("authority")
+            ),
         )
 
         if not record.signature_id:

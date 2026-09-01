@@ -205,6 +205,78 @@
       background: rgba(88, 166, 255, 0.03);
     }
 
+    .auth-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 22px 0;
+      color: var(--text3);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .auth-divider::before,
+    .auth-divider::after {
+      content: '';
+      height: 1px;
+      flex: 1;
+      background: var(--border);
+    }
+
+    .oauth-grid {
+      display: grid;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .oauth-btn {
+      width: 100%;
+      padding: 11px 12px;
+      background: rgba(22, 27, 34, 0.5);
+      border: 1px solid var(--border-light);
+      border-radius: 8px;
+      color: var(--text2);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: all 0.2s ease;
+    }
+
+    .oauth-btn:hover {
+      border-color: var(--blue);
+      color: var(--text);
+      background: rgba(88, 166, 255, 0.06);
+    }
+
+    .oauth-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-surface);
+      color: var(--cyan);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .oauth-note {
+      color: var(--text3);
+      font-size: 12px;
+      line-height: 1.5;
+      margin: -4px 0 18px;
+      text-align: center;
+    }
+
     .switch-prompt {
       text-align: center;
       margin-top: 24px;
@@ -258,6 +330,23 @@
 
     <!-- Alert Panel -->
     <div class="alert" id="alertBox"></div>
+
+    <div class="oauth-grid" aria-label="OAuth sign in options">
+      <button class="oauth-btn" type="button" onclick="startOAuth('google')">
+        <span class="oauth-icon">G</span>
+        Continue with Google
+      </button>
+      <button class="oauth-btn" type="button" onclick="startOAuth('github')">
+        <span class="oauth-icon">GH</span>
+        Continue with GitHub
+      </button>
+      <button class="oauth-btn" type="button" onclick="startOAuth('replit')">
+        <span class="oauth-icon">R</span>
+        Continue with Replit
+      </button>
+    </div>
+    <p class="oauth-note">OAuth returns developers to the SRT-1 Experience after sign-in.</p>
+    <div class="auth-divider">or</div>
 
     <form id="authForm" onsubmit="handleSubmit(event)">
       <!-- Name (Only visible for Signup) -->
@@ -371,6 +460,35 @@
     alertBox.className = `alert alert-${type}`;
     alertBox.textContent = message;
     alertBox.style.display = 'block';
+  }
+
+  function getNextTarget() {
+    const next = new URLSearchParams(window.location.search).get('next');
+    return next ? decodeURIComponent(next) : 'experience.html';
+  }
+
+  async function startOAuth(provider) {
+    const safeProvider = String(provider || '').toLowerCase();
+    const supported = ['google', 'github', 'replit'];
+    if (!supported.includes(safeProvider)) {
+      showAlert('That OAuth provider is not supported yet.');
+      return;
+    }
+
+    const next = getNextTarget();
+    showAlert(`Opening ${safeProvider} sign-in. You will return to SRT-1 Experience after authentication.`, 'success');
+
+    if (window.SRT1Platform && typeof SRT1Platform.startOAuth === 'function') {
+      try {
+        await SRT1Platform.startOAuth(safeProvider, next);
+        return;
+      } catch (err) {
+        showAlert(err.message || `${safeProvider} OAuth is not configured yet.`);
+        return;
+      }
+    }
+
+    showAlert('OAuth connector is not configured in this local build yet. Use email sign-in or guest mode for now.');
   }
 
   async function handleSubmit(event) {

@@ -4,6 +4,39 @@ import re
 
 
 class PublicWebsiteMessagingTests(unittest.TestCase):
+    def test_dashboard_exposes_seed_signature_external_authority_status(self):
+        root = Path(__file__).resolve().parents[1]
+        dashboard = (root / "srt1_platform" / "pwa" / "dashboard.html").read_text(encoding="utf-8")
+
+        self.assertIn("Seed Signature", dashboard)
+        self.assertIn("seedSignatureBadge", dashboard)
+        self.assertIn("/api/v1/seed-signature/status", dashboard)
+        self.assertIn("/api/v1/seed-signature/probe", dashboard)
+        self.assertIn("/api/v1/seed-signature/session", dashboard)
+        self.assertIn("seed-signature-dashboard.js", dashboard)
+        self.assertIn('id="seedSignatureSignupButton"', dashboard)
+        self.assertIn('id="seedSignatureProbeButton"', dashboard)
+        self.assertIn('id="seedSignatureSessionButton"', dashboard)
+        self.assertIn("Create/link Seed Signature", dashboard)
+        self.assertIn("SRT-1 can open a Seed Signature session for this developer", dashboard)
+        self.assertIn("SRT1_AUTHORITY_ENDPOINT and SRT1_AUTHORITY_API_KEY", dashboard)
+        self.assertIn("Configured, but not verified connected yet", dashboard)
+        self.assertIn("Blocked unless authority-signed", dashboard)
+        self.assertIn("Core never ships private Seed Signature code or keys", dashboard)
+        self.assertIn("window.fetch = async function srt1SecuredFetch", dashboard)
+        self.assertIn("X-SRT1-Session", dashboard)
+        seed_signature_js = (
+            root / "srt1_platform" / "pwa" / "seed-signature-dashboard.js"
+        ).read_text(encoding="utf-8")
+        self.assertIn("/api/v1/runtime/session", seed_signature_js)
+        self.assertIn("/api/v1/seed-signature/session", seed_signature_js)
+        self.assertIn("/api/v1/seed-signature/probe", seed_signature_js)
+        self.assertIn("X-SRT1-Session", seed_signature_js)
+        self.assertIn("seedSignatureSessionButton", seed_signature_js)
+        self.assertIn("window.openSeedSignatureSignup", seed_signature_js)
+        self.assertNotIn("SEED_SIGNATURE_API_KEY", seed_signature_js)
+        self.assertNotIn("SRT1_AUTHORITY_API_KEY", seed_signature_js)
+
     def test_srt1_core_homepage_centers_idea_to_completion_lifecycle(self):
         root = Path(__file__).resolve().parents[1]
         homepage = (root / "srt1_platform" / "pwa" / "srt1-core.html").read_text(encoding="utf-8")
@@ -34,6 +67,13 @@ class PublicWebsiteMessagingTests(unittest.TestCase):
         self.assertIn("href=\"experience.html\"", homepage)
         self.assertIn("next=experience.html", homepage)
         self.assertIn("target = 'experience.html'", auth)
+        self.assertIn("Continue with Google", auth)
+        self.assertIn("Continue with GitHub", auth)
+        self.assertIn("Continue with Replit", auth)
+        self.assertIn("function startOAuth(provider)", auth)
+        self.assertIn("SRT1Platform.startOAuth", auth)
+        self.assertIn("/auth/oauth/", (root / "srt1_platform" / "pwa" / "js" / "platform.js").read_text(encoding="utf-8"))
+        self.assertIn("OAuth returns developers to the SRT-1 Experience", auth)
         self.assertIn("https://seedreflections.netlify.app/", homepage)
 
         engine = (root / "srt1_code_indexer" / "engine.py").read_text(encoding="utf-8")

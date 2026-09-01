@@ -9,13 +9,27 @@ private signing records remain owned by the standalone Seed Signature platform.
 
 ## Integration Model
 
-Seed Signature is integrated as an external widget flow:
+Seed Signature is integrated through a registered external-platform client
+model. SRT-1 is a platform client of Seed Signature, not a copy of Seed
+Signature.
 
-1. SRT-1 backend requests a signing session token.
-2. SRT-1 frontend loads the Seed Signature JavaScript SDK.
-3. A dashboard trigger opens the signing modal.
-4. Seed Signature completes signing externally.
-5. SRT-1 stores returned trust metadata.
+Seed Signature admin onboards SRT-1 as a platform:
+
+```text
+POST /api/v1/admin/platforms/onboard
+platform_key: srt1
+display_name: SRT-1
+-> one-time SRT-1 platform API key
+```
+
+SRT-1 then uses that platform key server-to-server:
+
+1. SRT-1 backend requests a short-lived Seed Signature widget session.
+2. Seed Signature maps the request to the registered `srt1` platform.
+3. The widget resolves or creates the developer's Seed Signature creator
+   identity under SRT-1's platform identity mapping.
+4. Seed Signature completes identity/signing externally.
+5. SRT-1 stores returned public trust metadata only.
 
 No Seed Signature private platform code ships in SRT-1 Core.
 
@@ -68,7 +82,9 @@ Runtime behavior:
 
 ```text
 SRT-1 backend
--> Seed Signature session endpoint
+-> POST {SEED_SIGNATURE_URL}/api/v1/embed/sessions
+-> header X-Platform-API-Key: <SRT-1 platform key>
+-> body external_user_id, content_type, title
 -> returns sessionToken + widgetUrl
 ```
 
@@ -80,15 +96,29 @@ Rules:
 - SRT-1 may return a disabled/unavailable state to the dashboard.
 - SRT-1 stores only returned public trust metadata.
 
-Expected response to frontend:
+Expected Seed Signature response:
 
 ```json
 {
   "sessionToken": "short_lived_widget_token",
-  "widgetUrl": "https://seed-signature.example/widget",
-  "expiresAt": "2026-07-05T12:00:00Z"
+  "widgetUrl": "/embed/sign?session_token=short_lived_widget_token",
+  "expiresIn": 900
 }
 ```
+
+SRT-1 may normalize this to snake_case internally before returning it to the
+dashboard:
+
+```json
+{
+  "session_token": "short_lived_widget_token",
+  "widget_url": "https://seed-signature.example/embed/sign?session_token=short_lived_widget_token",
+  "expires_in": 900
+}
+```
+
+The platform API key must remain server-side. The browser receives only the
+short-lived widget session token.
 
 ## Frontend Contract
 
@@ -123,9 +153,34 @@ Valid trigger points:
 - Completion review.
 - Verification accepted.
 - Manual "Create/Attach Seed Signature" dashboard action.
+- Manual "Create/link Seed Signature" dashboard action.
 
 The trigger opens the external signing modal. It does not give SRT-1 private
 signing authority.
+
+## Platform Identity Mapping
+
+Seed Signature owns the platform identity map:
+
+```text
+platform_registry
+  srt1 -> hashed SRT-1 platform API key
+
+platform_identities
+  srt1 + external_user_id -> Seed Signature creator_id
+```
+
+SRT-1 should provide a stable `external_user_id` when it requests a widget
+session. For local Core, acceptable identity inputs are:
+
+- configured local developer id;
+- selected SRT-1 user/profile id;
+- repository owner id;
+- queue seed id or WorkCell id only as a temporary fallback.
+
+SRT-1 must not create or store Seed Signature private keys. Seed Signature may
+display a one-time private key or identity recovery material inside its own
+flow. SRT-1 should store only public metadata returned after completion.
 
 ## Metadata Stored By SRT-1
 
@@ -187,6 +242,7 @@ For SRT-1 Core, the future implementation should be small:
 - one frontend SDK script tag
 - one dashboard trigger/action
 - one metadata persistence/update path
+- one platform identity connection/status surface
 - fail-closed unavailable state
 - one enforcement check before governed output/commit/push preparation
 - one visible dashboard state for signed, unsigned, required, and unavailable

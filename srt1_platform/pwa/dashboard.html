@@ -1437,6 +1437,39 @@ body.theme-light .file-intel-popover{box-shadow:0 18px 40px rgba(15,23,42,0.18);
 
     <div class="panel">
       <div class="panel-header">
+        <div class="panel-title">Seed Signature <span class="info-icon" data-tooltip="External signing authority. Core records status and fails closed when required signing is unavailable.">?</span></div>
+        <div class="panel-badge warn" id="seedSignatureBadge">CHECKING</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;">
+        <div style="padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text2);">
+          <strong style="color:var(--text);">Authority:</strong>
+          <span id="seedSignatureStatusText">Checking external Seed Signature authority...</span>
+        </div>
+        <div style="padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text2);">
+          <strong style="color:var(--text);">Source mutation policy:</strong>
+          <span id="seedSignaturePolicyText">Blocked unless authority-signed.</span>
+        </div>
+        <div style="padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text2);">
+          <strong style="color:var(--text);">Endpoint:</strong>
+          <span id="seedSignatureEndpointText" style="font-family:var(--mono);font-size:12px;color:var(--text3);">not configured</span>
+        </div>
+        <div style="padding:10px 12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text2);">
+          <strong style="color:var(--text);">Creator identity:</strong>
+          <span id="seedSignatureSignupText">SRT-1 can open a Seed Signature session for this developer when the SRT-1 platform key is configured.</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="download-btn" id="seedSignatureSignupButton" onclick="openSeedSignatureSignup()">Create/link Seed Signature</button>
+          <button type="button" class="download-btn" id="seedSignatureProbeButton" onclick="probeSeedSignature()">Probe authority</button>
+          <button type="button" class="download-btn" id="seedSignatureSessionButton" onclick="createSeedSignatureSession()">Create/attach signature</button>
+        </div>
+        <div id="seedSignatureActionStatus" style="font-size:12px;color:var(--text4);line-height:1.5;">
+          Core never ships private Seed Signature code or keys. It only calls the external authority when configured.
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
         <div class="panel-title">Constellation & Private Integrations <span class="info-icon" data-tooltip="Constellation is independent engine federation. Private integrations remain external and must fail closed when unavailable.">?</span></div>
         <div class="panel-badge warn">BOUNDARIED</div>
       </div>
@@ -2282,9 +2315,11 @@ async function loadDashboardSummary() {
       tabContent.innerHTML = '<div style="padding:32px;text-align:center;color:var(--text3);font-size:13px;border:1px dashed var(--border);border-radius:10px;">Repo intelligence is ready. Load it when you need file, symbol, role, risk, curation, or dependency details.</div>';
     }
     renderWorkCells(summary.workcells, summary.active_seed);
+    loadSeedSignatureStatus();
   } catch(e) {
     document.getElementById('repoStats').innerHTML = `<span style="color:var(--red);">Could not load dashboard summary. Is the SRT-1 engine running at ${API}?</span>`;
     renderRepositoryManager(null, null);
+    loadSeedSignatureStatus();
   }
 }
 
@@ -2316,6 +2351,154 @@ function escapeHtml(value) {
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[ch]));
 }
+
+function setSeedSignatureBadge(state) {
+  const badge = document.getElementById('seedSignatureBadge');
+  if (!badge) return;
+  const normalized = String(state || 'unknown').toLowerCase();
+  badge.textContent = normalized === 'connected' ? 'CONNECTED'
+    : normalized === 'configured' ? 'CONFIGURED'
+    : normalized === 'failed' ? 'FAILED'
+    : normalized === 'unavailable' || normalized === 'unconfigured' ? 'FAIL CLOSED'
+    : 'UNKNOWN';
+  badge.className = 'panel-badge';
+  if (normalized === 'connected') {
+    badge.style.color = 'var(--green)';
+    badge.style.borderColor = 'var(--green-border)';
+    badge.style.background = 'var(--green-bg)';
+  } else if (normalized === 'configured') {
+    badge.style.color = 'var(--amber)';
+    badge.style.borderColor = 'var(--amber-border)';
+    badge.style.background = 'var(--amber-bg)';
+  } else {
+    badge.style.color = 'var(--red)';
+    badge.style.borderColor = 'rgba(239,68,68,0.2)';
+    badge.style.background = 'rgba(239,68,68,0.08)';
+  }
+}
+
+async function loadSeedSignatureStatus() {
+  const statusText = document.getElementById('seedSignatureStatusText');
+  const policyText = document.getElementById('seedSignaturePolicyText');
+  const endpointText = document.getElementById('seedSignatureEndpointText');
+  const signupText = document.getElementById('seedSignatureSignupText');
+  try {
+    const response = await fetch(API + '/api/v1/seed-signature/status');
+    const data = await response.json();
+    window.seedSignatureStatus = data;
+    const connected = Boolean(data.connected);
+    const configured = Boolean(data.configured || data.available || (data.endpoint_configured && data.api_key_configured));
+    setSeedSignatureBadge(connected ? 'connected' : (data.status || 'unavailable'));
+    if (statusText) {
+      statusText.textContent = connected
+        ? 'Connected. Authority-issued Seed Signature signing is available.'
+        : (configured
+          ? 'Configured, but not verified connected yet. Required signed actions fail closed until a probe or widget session succeeds.'
+          : 'Not connected. Required signed actions fail closed.');
+    }
+    if (policyText) {
+      policyText.textContent = data.source_mutation_policy || 'blocked_without_authority_signature';
+    }
+    if (endpointText) {
+      endpointText.textContent = data.endpoint_configured
+        ? (data.endpoint || 'configured')
+        : 'SRT1_AUTHORITY_ENDPOINT not configured';
+    }
+    if (signupText) {
+      signupText.textContent = configured
+        ? 'SRT-1 is configured as a Seed Signature platform client. Use Create/link to open the embedded identity/signing session.'
+        : 'Configure SRT1_AUTHORITY_ENDPOINT and SRT1_AUTHORITY_API_KEY with the SRT-1 platform key issued by Seed Signature admin.';
+    }
+    return data;
+  } catch (error) {
+    setSeedSignatureBadge('unavailable');
+    if (statusText) statusText.textContent = 'Could not reach SRT-1 Seed Signature status endpoint.';
+    if (endpointText) endpointText.textContent = 'runtime unavailable';
+    return null;
+  }
+}
+
+async function openSeedSignatureSignup() {
+  const status = document.getElementById('seedSignatureActionStatus');
+  if (status) status.textContent = 'Opening Seed Signature identity session through SRT-1...';
+  const current = window.seedSignatureStatus || await loadSeedSignatureStatus();
+  try {
+    const response = await fetch(API + '/api/v1/seed-signature/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        artifact_type: 'creator_identity',
+        title: 'Create or link Seed Signature identity from SRT-1'
+      })
+    });
+    const data = await response.json();
+    if (response.ok && data.widget_url) {
+      if (status) status.textContent = 'Seed Signature identity session opened. Complete identity/signing inside the secure widget.';
+      window.open(data.widget_url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    if (current && current.creator_signup_url) {
+      if (status) status.textContent = 'Embedded session unavailable. Opening Seed Signature registration page.';
+      window.open(current.creator_signup_url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    if (status) status.textContent = data.error || 'Seed Signature platform key is not configured for SRT-1 yet.';
+  } catch (error) {
+    if (current && current.creator_signup_url) {
+      if (status) status.textContent = 'Opening Seed Signature registration page.';
+      window.open(current.creator_signup_url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    if (status) status.textContent = error.message || 'Seed Signature identity session failed.';
+  }
+}
+
+async function probeSeedSignature() {
+  const status = document.getElementById('seedSignatureActionStatus');
+  if (status) status.textContent = 'Requesting a non-mutating Seed Signature authority probe...';
+  try {
+    const response = await fetch(API + '/api/v1/seed-signature/probe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ actor: 'dashboard_human' })
+    });
+    const data = await response.json();
+    await loadSeedSignatureStatus();
+    if (status) {
+      status.textContent = response.ok
+        ? `Authority probe signed: ${data.signature?.signature_id || 'signature issued'}`
+        : (data.error || data.signature?.degradation_reason || 'Seed Signature authority is unavailable; signed-required actions remain blocked.');
+    }
+  } catch (error) {
+    if (status) status.textContent = error.message || 'Seed Signature probe failed.';
+  }
+}
+
+async function createSeedSignatureSession() {
+  const status = document.getElementById('seedSignatureActionStatus');
+  if (status) status.textContent = 'Requesting external Seed Signature widget session...';
+  try {
+    const response = await fetch(API + '/api/v1/seed-signature/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ artifact_type: 'srt1_repository' })
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      if (status) status.textContent = data.error || 'Seed Signature session unavailable; Core remains fail-closed.';
+      return;
+    }
+    if (status) status.textContent = 'Seed Signature widget session ready.';
+    if (data.widget_url) window.open(data.widget_url, '_blank', 'noopener,noreferrer');
+  } catch (error) {
+    if (status) status.textContent = error.message || 'Seed Signature session request failed.';
+  }
+}
+
+window.srt1SeedSignatureUiReady = true;
+window.openSeedSignatureSignup = openSeedSignatureSignup;
+window.probeSeedSignature = probeSeedSignature;
+window.createSeedSignatureSession = createSeedSignatureSession;
 
 function registerFindingFixAction(type, item) {
   const id = `${type}-${findingFixActionSeq++}`;
@@ -5258,6 +5441,7 @@ function organizePanels() {
 
 
 <script src="pwa-install.js" async></script>
+<script src="seed-signature-dashboard.js?v=20260901-seedsig-ui"></script>
 <script>
 // All DOM elements exist since this script is at end of body.
 // Move panels into their correct tab panes FIRST.

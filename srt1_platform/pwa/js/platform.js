@@ -307,6 +307,30 @@
     }
   }
 
+  async function startOAuth(provider, nextTarget) {
+    const safeProvider = String(provider || '').toLowerCase();
+    const supported = ['google', 'github', 'replit'];
+    if (!supported.includes(safeProvider)) {
+      throw new Error('Unsupported OAuth provider.');
+    }
+
+    const next = nextTarget || 'experience.html';
+    const redirect = encodeURIComponent(next);
+    const oauthUrl = `${API_BASE}/auth/oauth/${encodeURIComponent(safeProvider)}/start?next=${redirect}`;
+
+    try {
+      const probe = await fetch(oauthUrl, { method: 'HEAD' });
+      if (probe.ok || [302, 303, 307, 308].includes(probe.status)) {
+        location.href = oauthUrl;
+        return;
+      }
+    } catch {
+      throw new Error(`${safeProvider} OAuth is not configured in this local build yet. Use email sign-in or guest mode for now.`);
+    }
+
+    throw new Error(`${safeProvider} OAuth is not configured in this local build yet. Use email sign-in or guest mode for now.`);
+  }
+
   function logout() {
     clearAuth();
     _emitAuthEvent('logout');
@@ -485,8 +509,8 @@
         `;
       } else {
         container.innerHTML = `
-          <a href="auth.html" class="nav-link">Log in</a>
-          <a href="auth.html?mode=signup&type=developer&next=dashboard.html" class="btn-primary btn-sm">Get Started</a>
+          <a href="auth.html?mode=login&next=experience.html" class="nav-link">Log in</a>
+          <a href="auth.html?mode=signup&type=developer&next=experience.html" class="btn-primary btn-sm">Get Started</a>
         `;
       }
     };
@@ -522,7 +546,7 @@
     API_BASE,
     isDemoMode: _isDemoMode,
     // Auth
-    isLoggedIn, getUser, getCachedUser, signup, login, logout, onAuth,
+    isLoggedIn, getUser, getCachedUser, signup, login, startOAuth, logout, onAuth,
     // API
     apiRequest,
     // Usage

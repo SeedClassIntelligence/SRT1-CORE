@@ -486,6 +486,109 @@ class SRT1Engine:
             "lineage": "present" if getattr(self, "_trust_chain", []) else "missing",
         }
 
+    def _get_seed_signature_status(self) -> Dict[str, Any]:
+        """Return public-safe external Seed Signature integration status."""
+        authority = getattr(self, "authority", None)
+        signing_client = getattr(self, "signing_client", None)
+        if not authority:
+            return {
+                "status": "unavailable",
+                "connected": False,
+                "signing_required_for_source_mutation": True,
+                "source_mutation_policy": "blocked_without_authority_signature",
+                "degradation_reason": "Authority client is unavailable",
+            }
+        if hasattr(authority, "status"):
+            raw = authority.status()
+        else:
+            raw = {
+                "status": "configured" if getattr(authority, "is_available", False) else "unconfigured",
+                "available": bool(getattr(authority, "is_available", False)),
+                "endpoint_configured": bool(getattr(authority, "endpoint", "")),
+                "api_key_configured": bool(getattr(authority, "api_key", "")),
+            }
+        configured = bool(signing_client and getattr(signing_client, "is_available", False))
+        connected = bool(getattr(self, "_seed_signature_connection_verified", False))
+        signup_url = (
+            os.environ.get("SRT1_SEED_SIGNATURE_APP_URL")
+            or os.environ.get("SEED_SIGNATURE_APP_URL")
+            or ""
+        ).rstrip("/")
+        if signup_url:
+            signup_url = signup_url + "/register"
+        return {
+            **raw,
+            "configured": configured,
+            "connected": connected,
+            "signature_authority": "seed_signature_external",
+            "core_contains_private_signing": False,
+            "creator_signup_url": signup_url,
+            "creator_signup_configured": bool(signup_url),
+            "creator_signup_policy": "embedded_seed_signature_platform_identity",
+            "platform_identity_flow": "SRT1 requests a short-lived Seed Signature widget session; Seed Signature resolves or creates the creator identity under the registered SRT1 platform.",
+            "signing_required_for_source_mutation": True,
+            "source_mutation_policy": "blocked_without_authority_signature",
+            "trust_state": {
+                "signature": "signed" if connected else "unsigned",
+                "verification": "verified" if connected else "unverified",
+                "lineage": "present" if connected else "missing",
+            },
+        }
+
+    def _probe_seed_signature_authority(self) -> Dict[str, Any]:
+        """Attempt a non-mutating authority signature probe."""
+        status = self._get_seed_signature_status()
+        if not status.get("connected"):
+            return {
+                **status,
+                "status": "unavailable",
+                "probe": "not_run",
+                "error": "External Seed Signature authority is not configured",
+            }
+        result = self._sign_artifact(
+            {
+                "repo": os.path.basename(self.repo_path),
+                "manifest_hash": self.manifest.get("integrity", {}).get("manifest_hash", ""),
+                "purpose": "seed_signature_connectivity_probe",
+            },
+            "seed_signature_probe",
+            metadata={"source": "srt1_core_status_probe"},
+            required=True,
+        )
+        ok = result.get("status") == "signed" and result.get("authority_issued") is True
+        self._seed_signature_connection_verified = ok
+        return {
+            **status,
+            "status": "connected" if ok else "failed",
+            "probe": "signed" if ok else "failed",
+            "signature": result,
+        }
+
+    def _create_seed_signature_session(self, body: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Create a short-lived external Seed Signature widget session."""
+        authority = getattr(self, "authority", None)
+        if not authority or not hasattr(authority, "create_widget_session"):
+            return {
+                "status": "unavailable",
+                "error": "External Seed Signature authority is unavailable",
+                "core_contains_private_signing": False,
+            }
+        body = body or {}
+        context = {
+            "repo": os.path.basename(self.repo_path),
+            "repo_path_hash": hashlib.sha256(self.repo_path.encode("utf-8")).hexdigest()[:16],
+            "queue_seed_id": body.get("queue_seed_id"),
+            "workcell_id": body.get("workcell_id"),
+            "artifact_type": body.get("artifact_type") or "srt1_work",
+            "manifest_hash": self.manifest.get("integrity", {}).get("manifest_hash", ""),
+        }
+        result = authority.create_widget_session(context)
+        if result.get("status") == "ready":
+            self._seed_signature_connection_verified = True
+        result.setdefault("core_contains_private_signing", False)
+        result.setdefault("signature_authority", "seed_signature_external")
+        return result
+
     # -----------------------------------------------------------------
     # REAL EVENT LOG
     # -----------------------------------------------------------------
@@ -5547,6 +5650,9 @@ class SRT1Engine:
                 elif path == "/api/v1/assistant-adapters":
                     self._json(engine._get_assistant_adapter_config())
 
+                elif path == "/api/v1/seed-signature/status":
+                    self._json(engine._get_seed_signature_status())
+
                 elif path == "/api/v1/change-proposals":
                     query = parse_qs(urlparse(self.path).query)
                     queue_seed_id = (query.get("queue_seed_id") or [None])[0]
@@ -6405,6 +6511,16 @@ class SRT1Engine:
                         actor=body.get("actor") or "human",
                     )
                     status_code = 200 if result.get("status") not in {"error", "not_found", "invalid_action", "blocked"} else 409
+                    return self._json(result, status_code)
+
+                elif path == "/api/v1/seed-signature/probe":
+                    result = engine._probe_seed_signature_authority()
+                    status_code = 200 if result.get("status") == "connected" else 409
+                    return self._json(result, status_code)
+
+                elif path == "/api/v1/seed-signature/session":
+                    result = engine._create_seed_signature_session(body)
+                    status_code = 200 if result.get("status") == "ready" else 409
                     return self._json(result, status_code)
 
                 elif path in {"/api/v1/slack/seed", "/api/v1/slack/command"}:

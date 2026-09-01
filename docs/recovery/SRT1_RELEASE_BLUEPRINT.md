@@ -12,6 +12,44 @@ implementation.
 Release work must strengthen the actual product, not only the description of
 the product.
 
+## CAS Claim Verification Gate
+
+SRT-1 release work follows the CAS audit rule:
+
+```text
+Code existing is not proof.
+Only observed behavior is proof.
+```
+
+No release task may be reported as done, ready, working, or release-clean unless
+the real user or caller path has been invoked and observed:
+
+```text
+trigger -> handler -> backend logic -> response -> UI/state/timeline result
+```
+
+Valid evidence includes:
+
+- a clicked UI control with the observed rendered result;
+- a called API or CLI command with the observed response;
+- an end-to-end trace from frontend action to backend state update;
+- a regression test that exercises the same path and proves the expected result.
+
+If a path has been implemented but not executed, the report must say:
+
+```text
+Implemented, not yet verified end to end.
+```
+
+This gate applies to every release claim, not only final release audits. The
+release report must classify each major capability as one of:
+
+- verified by live path;
+- verified by automated test only;
+- implemented but not end-to-end verified;
+- blocked/fail-closed with evidence;
+- not implemented.
+
 ## SRT-1 Must Use SRT-1
 
 SRT-1 is designed to prevent repeated full-repo rereads by producing durable
@@ -430,8 +468,13 @@ Required proof:
 
 - unsigned/unverified/missing-lineage work is visible;
 - Seed Signature is represented as external attribution/signing authority;
+- SRT-1 can be registered as a Seed Signature platform client;
+- SRT-1 exposes a create/link Seed Signature identity path from the dashboard;
+- SRT-1 requests widget sessions through Seed Signature's platform-client
+  endpoint using the SRT-1 platform API key server-to-server;
 - Core stores only public metadata such as signature id, certificate URL,
   lineage, and verification state;
+- platform API keys and creator private keys never reach the browser;
 - unavailable signing fails closed.
 
 ### Stage 6: Release Packaging
