@@ -309,7 +309,7 @@
 
   async function startOAuth(provider, nextTarget) {
     const safeProvider = String(provider || '').toLowerCase();
-    const supported = ['google', 'github', 'replit'];
+    const supported = ['google', 'github'];
     if (!supported.includes(safeProvider)) {
       throw new Error('Unsupported OAuth provider.');
     }

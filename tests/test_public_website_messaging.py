@@ -69,7 +69,7 @@ class PublicWebsiteMessagingTests(unittest.TestCase):
         self.assertIn("target = 'experience.html'", auth)
         self.assertIn("Continue with Google", auth)
         self.assertIn("Continue with GitHub", auth)
-        self.assertIn("Continue with Replit", auth)
+        self.assertNotIn("Continue with Replit", auth)
         self.assertIn("function startOAuth(provider)", auth)
         self.assertIn("SRT1Platform.startOAuth", auth)
         self.assertIn("/auth/oauth/", (root / "srt1_platform" / "pwa" / "js" / "platform.js").read_text(encoding="utf-8"))

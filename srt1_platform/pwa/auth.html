@@ -340,10 +340,6 @@
         <span class="oauth-icon">GH</span>
         Continue with GitHub
       </button>
-      <button class="oauth-btn" type="button" onclick="startOAuth('replit')">
-        <span class="oauth-icon">R</span>
-        Continue with Replit
-      </button>
     </div>
     <p class="oauth-note">OAuth returns developers to the SRT-1 Experience after sign-in.</p>
     <div class="auth-divider">or</div>
@@ -469,7 +465,7 @@
 
   async function startOAuth(provider) {
     const safeProvider = String(provider || '').toLowerCase();
-    const supported = ['google', 'github', 'replit'];
+    const supported = ['google', 'github'];
     if (!supported.includes(safeProvider)) {
       showAlert('That OAuth provider is not supported yet.');
       return;
