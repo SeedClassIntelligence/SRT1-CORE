@@ -15,6 +15,7 @@ When an AI session begins a task, inject only the slices needed for that authori
 | Constellation | Constitution + workspace connector/operational registry context + no-contamination rules |
 | Trust Awareness | `SRT1_DECISIONS.md` + trust metadata vocabulary; never private signing implementation |
 | Private / Enterprise Review | Boundary inventory + private exclusion list only; do not inject private implementation |
+| Product Truth / Completion Audit | `SRT1_PRODUCT_TRUTH_AND_COMPLETION_PLAN.md` + canonical manifest + current Forge report + source/test evidence |
 
 ## Tiered Context Serving
 

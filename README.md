@@ -2,6 +2,8 @@
 
 **SRT-1 is a repo-continuity and alignment partner for AI coding assistants.** It helps an assistant understand the project, avoid hallucination, prevent context bleed, preserve architectural coherence, follow the approved seed/build plan, and operate inside the correct local workcell.
 
+The evidence-backed product definition, current capability matrix, known gaps, and governed path to completion are maintained in [`SRT1_PRODUCT_TRUTH_AND_COMPLETION_PLAN.md`](SRT1_PRODUCT_TRUTH_AND_COMPLETION_PLAN.md).
+
 SRT-1 CORE is local-first. Its public boundary is repo understanding, continuity, reflection, recall, reinjection, context isolation, verification, human co-creation, constellation awareness, assistant handoff, local Slack-style seed intake, and trust awareness. Private signing, private memory/security implementations, team/cloud backends, and proprietary runtime systems stay outside public Core.
 
 ---
