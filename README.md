@@ -4,6 +4,8 @@
 
 The evidence-backed product definition, current capability matrix, known gaps, and governed path to completion are maintained in [`SRT1_PRODUCT_TRUTH_AND_COMPLETION_PLAN.md`](SRT1_PRODUCT_TRUTH_AND_COMPLETION_PLAN.md).
 
+Implementation pickup instructions for a CTO, senior engineer, or code assistant are maintained in [`SRT1_CTO_CODE_ASSISTANT_HANDOFF.md`](SRT1_CTO_CODE_ASSISTANT_HANDOFF.md).
+
 SRT-1 CORE is local-first. Its public boundary is repo understanding, continuity, reflection, recall, reinjection, context isolation, verification, human co-creation, constellation awareness, assistant handoff, local Slack-style seed intake, and trust awareness. Private signing, private memory/security implementations, team/cloud backends, and proprietary runtime systems stay outside public Core.
 
 ---

@@ -16,6 +16,7 @@ When an AI session begins a task, inject only the slices needed for that authori
 | Trust Awareness | `SRT1_DECISIONS.md` + trust metadata vocabulary; never private signing implementation |
 | Private / Enterprise Review | Boundary inventory + private exclusion list only; do not inject private implementation |
 | Product Truth / Completion Audit | `SRT1_PRODUCT_TRUTH_AND_COMPLETION_PLAN.md` + canonical manifest + current Forge report + source/test evidence |
+| CTO / Code Assistant Handoff | `SRT1_CTO_CODE_ASSISTANT_HANDOFF.md` + product truth plan + authority documents + current Git and Forge state |
 
 ## Tiered Context Serving
 
