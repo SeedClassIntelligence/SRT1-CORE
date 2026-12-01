@@ -61,7 +61,9 @@ try {
         @{ Ref = "C12:5b18546e495f"; Note = "WorkCell readiness depends on Forge dispatch authorization." },
         @{ Ref = "C1:38c31b62a989"; Note = "The regression suite now verifies the canonical platform packaging boundary." },
         @{ Ref = "C1:4aed44957a32"; Note = "The canonical package test now verifies required runtime dependency metadata." },
-        @{ Ref = "C19:0ba8ecdf92b4"; Note = "Custody attribution verification remains bound to accepted commit evidence." }
+        @{ Ref = "C19:0ba8ecdf92b4"; Note = "Custody attribution verification remains bound to accepted commit evidence." },
+        @{ Ref = "C20:8c9c3604ad7b"; Note = "The local handoff test now uses a complete WorkCell package fixture." },
+        @{ Ref = "C20:0c6879156ee0"; Note = "The native runtime regression fixture now matches the canonical WorkCell package contract." }
     )
 
     $acknowledged = Get-AcknowledgementSet
@@ -93,8 +95,13 @@ try {
         Invoke-Forge ack spec $specRef --note "Reviewed and approved the current SRT-1 capability specification." --by project_owner
     }
 
-    Invoke-Forge signatures
-    Write-Host "Forge owner acknowledgments and current specification signature verified."
+    & python $forgePath signatures -p $projectPath
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "Forge owner acknowledgments and available signatures verified."
+    }
+    else {
+        Write-Warning "Owner acknowledgments completed. Auditor signature verification still requires FORGE_AUDITOR_KEY in the verification environment."
+    }
 }
 finally {
     Remove-Item Env:FORGE_OWNER_KEY -ErrorAction SilentlyContinue

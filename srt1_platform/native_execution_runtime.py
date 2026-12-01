@@ -11,7 +11,7 @@ import os
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 
 EXECUTION_STATUSES = {
@@ -35,6 +35,18 @@ SECRET_FIELD_NAMES = {
     "access_token",
     "refresh_token",
 }
+
+NATIVE_EXECUTION_PROTOCOL_VERSION = 1
+
+REQUIRED_WORKCELL_PACKAGE_FILES = (
+    "workcell.md",
+    "filecells.json",
+    "runtime_state.json",
+    "workspace.json",
+    "conversation.json",
+)
+
+ActivityRecorder = Callable[..., Dict[str, Any]]
 
 
 class NativeExecutionError(RuntimeError):
@@ -150,11 +162,17 @@ class NativeExecutionResult:
 class SRT1NativeExecutionRuntime:
     """Native WorkCell execution boundary owned by SRT-1."""
 
-    def __init__(self, repo_path: str, runtime_dir: Optional[str] = None):
+    def __init__(
+        self,
+        repo_path: str,
+        runtime_dir: Optional[str] = None,
+        activity_recorder: Optional[ActivityRecorder] = None,
+    ):
         self.repo_path = Path(repo_path).resolve()
         self.runtime_dir = Path(runtime_dir or self.repo_path / ".srt1" / "native_execution").resolve()
         if not _is_under(self.runtime_dir, self.repo_path):
             raise NativeExecutionBoundaryError("Native execution directory must stay inside repository")
+        self.activity_recorder = activity_recorder
         self.runtime_dir.mkdir(parents=True, exist_ok=True)
 
     def create_execution(self, package: NativeExecutionPackage) -> str:
@@ -174,7 +192,48 @@ class SRT1NativeExecutionRuntime:
             "authority": "SRT-1 WorkCell",
             "runtime_surface": "native_execution",
         })
+        self._write_json(execution_dir / "acceptance_criteria.json", {
+            "queue_seed_id": package.queue_seed_id,
+            "acceptance_criteria": list(package.acceptance_criteria),
+        })
+        self._write_json(execution_dir / "verification_contract.json", {
+            "queue_seed_id": package.queue_seed_id,
+            "commands": list(package.verification_commands),
+            "completion_requires_evidence": True,
+        })
+        self._write_json(execution_dir / "forbidden_paths.json", {
+            "queue_seed_id": package.queue_seed_id,
+            "restricted_paths": list(package.restricted_paths),
+        })
+        self._write_json(execution_dir / "result.template.json", self._result_template(
+            execution_id,
+            package.queue_seed_id,
+        ))
+        handoff = self._build_handoff(execution_id, package)
+        self._write_json(execution_dir / "handoff.json", handoff)
+        self._write_text(execution_dir / "runner.md", self._runner_instructions(handoff))
+        self._record_activity(
+            package.queue_seed_id,
+            event_type="native_execution.handoff_created",
+            status="queued",
+            message="Local WorkCell execution handoff created.",
+            metadata={
+                "execution_id": execution_id,
+                "protocol_version": NATIVE_EXECUTION_PROTOCOL_VERSION,
+                "handoff_path": handoff["handoff_path"],
+                "allowed_paths": list(package.allowed_paths),
+                "restricted_paths": list(package.restricted_paths),
+            },
+        )
         return execution_id
+
+    def handoff(self, execution_id: str) -> Dict[str, Any]:
+        """Return the runner-readable local handoff contract."""
+
+        handoff_path = self._execution_dir(execution_id) / "handoff.json"
+        if not handoff_path.is_file():
+            raise NativeExecutionError("Native execution handoff is not available")
+        return self._read_json(handoff_path)
 
     def start(self, execution_id: str) -> Dict[str, Any]:
         """Mark an execution accepted by the native runtime boundary.
@@ -190,6 +249,14 @@ class SRT1NativeExecutionRuntime:
         state["updated_at"] = _now()
         state["message"] = "Native execution accepted bounded WorkCell package."
         self._write_json(self._execution_dir(execution_id) / "state.json", state)
+        self._record_activity(
+            state["queue_seed_id"],
+            event_type="native_execution.started",
+            status="running",
+            message="Local WorkCell runner accepted the bounded handoff.",
+            metadata={"execution_id": execution_id},
+            execution_status="running",
+        )
         return dict(state)
 
     def status(self, execution_id: str) -> Dict[str, Any]:
@@ -207,6 +274,14 @@ class SRT1NativeExecutionRuntime:
         state["updated_at"] = _now()
         state["cancel_reason"] = reason or "cancelled by SRT-1"
         self._write_json(self._execution_dir(execution_id) / "state.json", state)
+        self._record_activity(
+            state["queue_seed_id"],
+            event_type="native_execution.cancelled",
+            status="cancelled",
+            message=state["cancel_reason"],
+            metadata={"execution_id": execution_id},
+            execution_status="terminated",
+        )
         return dict(state)
 
     def collect_result(self, execution_id: str) -> NativeExecutionResult:
@@ -220,6 +295,7 @@ class SRT1NativeExecutionRuntime:
         request = NativeExecutionPackage(**self._read_json(execution_dir / "request.json"))
         self._validate_result(request, result)
         state = self._load_state(execution_id)
+        self._record_result_activity(request, result, state)
         state["status"] = result.status
         state["updated_at"] = _now()
         self._write_json(execution_dir / "state.json", state)
@@ -235,6 +311,7 @@ class SRT1NativeExecutionRuntime:
         self._validate_result(request, result)
         self._write_json(execution_dir / "result.json", result.to_dict())
         state = self._load_state(result.execution_id)
+        self._record_result_activity(request, result, state)
         state["status"] = result.status
         state["updated_at"] = _now()
         state["message"] = result.summary
@@ -256,12 +333,30 @@ class SRT1NativeExecutionRuntime:
         package_path = Path(package.workcell_package_path).resolve()
         if not _is_under(package_path, self.repo_path / ".srt1" / "workcells"):
             raise NativeExecutionBoundaryError("Execution requires a WorkCell package under .srt1/workcells")
+        if not package_path.is_dir():
+            raise NativeExecutionBoundaryError("Native execution WorkCell package does not exist")
+        missing = [
+            name for name in REQUIRED_WORKCELL_PACKAGE_FILES
+            if not (package_path / name).is_file()
+        ]
+        if missing:
+            raise NativeExecutionBoundaryError(
+                "Native execution WorkCell package is incomplete: " + ", ".join(missing)
+            )
 
         for path in package.allowed_paths:
             self._validate_repo_relative_path(path)
 
         for path in package.restricted_paths:
             self._validate_repo_relative_path(path)
+
+        allowed = {_normalize_rel(path) for path in package.allowed_paths}
+        restricted = {_normalize_rel(path) for path in package.restricted_paths}
+        overlap = sorted(allowed & restricted)
+        if overlap:
+            raise NativeExecutionBoundaryError(
+                "Native execution paths cannot be both allowed and restricted: " + ", ".join(overlap)
+            )
 
         if _contains_secret_field(package.metadata):
             raise NativeExecutionBoundaryError("Native execution package metadata cannot include secrets")
@@ -309,6 +404,129 @@ class SRT1NativeExecutionRuntime:
             raise NativeExecutionBoundaryError("Execution path escaped native runtime directory")
         return path
 
+    def _build_handoff(
+        self,
+        execution_id: str,
+        package: NativeExecutionPackage,
+    ) -> Dict[str, Any]:
+        execution_dir = self._execution_dir(execution_id)
+        package_path = Path(package.workcell_package_path).resolve()
+        return {
+            "protocol_version": NATIVE_EXECUTION_PROTOCOL_VERSION,
+            "execution_id": execution_id,
+            "queue_seed_id": package.queue_seed_id,
+            "status": "queued",
+            "execution_directory": str(execution_dir),
+            "workcell_package_path": str(package_path),
+            "handoff_path": str(execution_dir / "handoff.json"),
+            "request_path": str(execution_dir / "request.json"),
+            "state_path": str(execution_dir / "state.json"),
+            "result_path": str(execution_dir / "result.json"),
+            "result_template_path": str(execution_dir / "result.template.json"),
+            "runner_instructions_path": str(execution_dir / "runner.md"),
+            "context_files": {
+                name: str(package_path / name)
+                for name in REQUIRED_WORKCELL_PACKAGE_FILES
+            },
+            "execution_contract_files": {
+                "acceptance_criteria": str(execution_dir / "acceptance_criteria.json"),
+                "verification": str(execution_dir / "verification_contract.json"),
+                "forbidden_paths": str(execution_dir / "forbidden_paths.json"),
+            },
+            "created_at": _now(),
+        }
+
+    def _result_template(self, execution_id: str, queue_seed_id: str) -> Dict[str, Any]:
+        return {
+            "execution_id": execution_id,
+            "queue_seed_id": queue_seed_id,
+            "status": "",
+            "summary": "",
+            "files_read": [],
+            "files_changed": [],
+            "commands_run": [],
+            "tests_run": [],
+            "verification_evidence": [],
+            "proposed_changes": [],
+            "blockers": [],
+            "risks": [],
+            "next_recommendation": "",
+        }
+
+    def _runner_instructions(self, handoff: Dict[str, Any]) -> str:
+        return "\n".join([
+            "# SRT-1 Local WorkCell Handoff",
+            "",
+            "Read the request and every referenced WorkCell context file before acting.",
+            "Stay inside the allowed paths and never touch a restricted path.",
+            "Write structured evidence to the result path when work stops or completes.",
+            "SRT-1 will validate the result before it enters review or continuity state.",
+            "",
+            f"Request: {handoff['request_path']}",
+            f"Result template: {handoff['result_template_path']}",
+            f"Result destination: {handoff['result_path']}",
+            "",
+        ])
+
+    def _record_result_activity(
+        self,
+        package: NativeExecutionPackage,
+        result: NativeExecutionResult,
+        state: Dict[str, Any],
+    ) -> None:
+        if state.get("result_activity_recorded_at"):
+            return
+        execution_status = {
+            "completed": "awaiting_review",
+            "blocked": "blocked",
+            "failed": "returned",
+            "cancelled": "terminated",
+        }.get(result.status, result.status)
+        self._record_activity(
+            package.queue_seed_id,
+            event_type="native_execution.result_received",
+            status=result.status,
+            message=result.summary or f"Local WorkCell runner returned {result.status}.",
+            metadata={
+                "execution_id": result.execution_id,
+                "files_changed": list(result.files_changed),
+                "command_count": len(result.commands_run),
+                "test_count": len(result.tests_run),
+                "verification_evidence_count": len(result.verification_evidence),
+                "blockers": list(result.blockers),
+                "risks": list(result.risks),
+                "next_recommendation": result.next_recommendation,
+            },
+            execution_status=execution_status,
+        )
+        state["result_activity_recorded_at"] = _now()
+
+    def _record_activity(
+        self,
+        queue_seed_id: str,
+        event_type: str,
+        status: str,
+        message: str,
+        metadata: Dict[str, Any],
+        execution_status: Optional[str] = None,
+    ) -> None:
+        if self.activity_recorder is None:
+            return
+        try:
+            recorded = self.activity_recorder(
+                queue_seed_id=queue_seed_id,
+                event_type=event_type,
+                status=status,
+                actor="srt1_native_execution",
+                message=message,
+                metadata=metadata,
+                execution_status=execution_status,
+            )
+        except Exception as exc:
+            raise NativeExecutionError("WorkCell activity projection failed") from exc
+        if isinstance(recorded, dict) and recorded.get("status") != "recorded":
+            raise NativeExecutionError("WorkCell activity projection was not recorded")
+
     def _load_state(self, execution_id: str) -> Dict[str, Any]:
         state_path = self._execution_dir(execution_id) / "state.json"
         if not state_path.exists():
@@ -316,11 +534,23 @@ class SRT1NativeExecutionRuntime:
         return self._read_json(state_path)
 
     def _read_json(self, path: Path) -> Dict[str, Any]:
+        if not _is_under(path.resolve(), self.runtime_dir):
+            raise NativeExecutionBoundaryError("Native execution read escaped runtime directory")
         with open(path, "r", encoding="utf-8") as f:
             return json.load(f)
 
     def _write_json(self, path: Path, data: Dict[str, Any]) -> None:
         if not _is_under(path.resolve(), self.runtime_dir):
             raise NativeExecutionBoundaryError("Native execution write escaped runtime directory")
-        with open(path, "w", encoding="utf-8") as f:
+        temporary = path.with_name(path.name + ".tmp")
+        with open(temporary, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2, sort_keys=True)
+        os.replace(temporary, path)
+
+    def _write_text(self, path: Path, content: str) -> None:
+        if not _is_under(path.resolve(), self.runtime_dir):
+            raise NativeExecutionBoundaryError("Native execution write escaped runtime directory")
+        temporary = path.with_name(path.name + ".tmp")
+        with open(temporary, "w", encoding="utf-8") as f:
+            f.write(content)
+        os.replace(temporary, path)

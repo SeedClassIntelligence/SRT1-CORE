@@ -16,6 +16,8 @@ class NativeExecutionRuntimeTests(unittest.TestCase):
         package_dir = repo_path / ".srt1" / "workcells" / "seed_native"
         package_dir.mkdir(parents=True)
         (package_dir / "workcell.md").write_text("Native WorkCell package", encoding="utf-8")
+        for name in ("filecells.json", "runtime_state.json", "workspace.json", "conversation.json"):
+            (package_dir / name).write_text("{}", encoding="utf-8")
         (repo_path / "src").mkdir()
         (repo_path / "src" / "auth.py").write_text("ok = True\n", encoding="utf-8")
         return NativeExecutionPackage(
