@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: srt1-core
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /ready
+    autoDeploy: false
+    disk:
+      name: srt1-state
+      mountPath: /app/.srt1
+      sizeGB: 10
+    envVars:
+      - key: SRT1_DEPLOYMENT_MODE
+        value: production
+      - key: SRT1_REPO_PATH
+        value: /app
+      - key: SRT1_DATA_DIR
+        value: /app/.srt1
+      - key: SRT1_CLOUD_DB
+        value: /app/.srt1/srt1_cloud.db
+      - key: SRT1_ENTITLEMENTS_DB
+        value: /app/.srt1/entitlements.db
+      - key: SRT1_NO_BROWSER
+        value: "1"
+      - key: SRT1_PUBLIC_URL
+        sync: false
+      - key: SRT1_AUTH_SECRET
+        generateValue: true
+      - key: SRT1_STRIPE_SECRET_KEY
+        sync: false
+      - key: SRT1_STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: SRT1_STRIPE_PRO_PRICE_ID
+        sync: false
+      - key: SRT1_STRIPE_ENTERPRISE_PRICE_ID
+        sync: false
+      - key: SRT1_AUTHORITY_ENDPOINT
+        sync: false
+      - key: SRT1_AUTHORITY_API_KEY
+        sync: false

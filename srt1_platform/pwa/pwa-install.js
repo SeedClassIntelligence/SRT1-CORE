@@ -11,7 +11,7 @@
   const DISMISS_KEY = 'pwa-banner-dismissed';
   const DISMISS_TTL = 7 * 24 * 60 * 60 * 1000; // 7 days
 
-  const CONSUMER_PATHS = [''];
+  const CONSUMER_PATHS = ['/mobile.html'];
   const CONSUMER_CONFIG = {
     name: 'Seed Reflection',
     tagline: 'Capture ideas in one tap — works offline',
@@ -27,13 +27,15 @@
     iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40"><rect width="40" height="40" rx="9" fill="#06080f"/><polyline points="12,15 6,20 12,25" fill="none" stroke="#58a6ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><polyline points="28,15 34,20 28,25" fill="none" stroke="#58a6ff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><line x1="22" y1="11" x2="18" y2="29" stroke="#58a6ff" stroke-width="2" stroke-linecap="round"/></svg>',
     accentColor: '#58a6ff',
     manifest: '/manifest.json',
-    fallbackUrl: '/srt1_mobile.html',
+    fallbackUrl: '/experience.html',
   };
 
   // ── Detect context ────────────────────────────────────────────────────────
   function getConfig() {
     const path = location.pathname;
-    return CONSUMER_PATHS.some(p => path.startsWith(p)) ? CONSUMER_CONFIG : DEVELOPER_CONFIG;
+    const isConsumer = location.pathname === '/' && document.body?.dataset?.app === 'seed-reflection'
+      || CONSUMER_PATHS.includes(path);
+    return isConsumer ? CONSUMER_CONFIG : DEVELOPER_CONFIG;
   }
 
   // ── Guards ────────────────────────────────────────────────────────────────

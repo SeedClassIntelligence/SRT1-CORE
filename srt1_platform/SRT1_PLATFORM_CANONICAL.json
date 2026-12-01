@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "product": {
+    "name": "SRT-1 Core",
+    "package": "SRT1-CORE",
+    "version_source": "pyproject.toml",
+    "position": "conversation-first project operating system with governed WorkCell execution"
+  },
+  "source_root": ".",
+  "primary_entry_point": "srt1_platform.cli:main",
+  "runtime_orchestrator": "srt1_code_indexer/engine.py",
+  "standard_experience": "srt1_platform/pwa/experience.html",
+  "advanced_experience": "srt1_platform/pwa/dashboard.html",
+  "shipping_source_roots": [
+    "srt1_code_indexer/",
+    "srt1_platform/",
+    "srt1_pro/"
+  ],
+  "required_external_runtime_dependencies": [
+    "httpx>=0.27,<1",
+    "cryptography>=42"
+  ],
+  "authority_order": [
+    "CAS-doctrine.md",
+    "SRT1_CONSTITUTION.md",
+    "SRT1_DECISIONS.md",
+    "SRT1_CURRENT_STATE.md",
+    "SRT1_CONTEXT_INDEX.md",
+    "BUILD.md",
+    "AGENTS.md"
+  ],
+  "authority_documents": [
+    "CAS-doctrine.md",
+    "SRT1_CONSTITUTION.md",
+    "SRT1_DECISIONS.md",
+    "SRT1_CURRENT_STATE.md",
+    "SRT1_CONTEXT_INDEX.md",
+    "SRT1_NATIVE_EXECUTION_RUNTIME.md",
+    "BUILD.md",
+    "AGENTS.md"
+  ],
+  "shipping_sources": [
+    "pyproject.toml",
+    "srt1_code_indexer/engine.py",
+    "srt1_code_indexer/indexer.py",
+    "srt1_platform/cli.py",
+    "srt1_platform/repository_activation.py",
+    "srt1_platform/project_foundry.py",
+    "srt1_platform/seed_queue.py",
+    "srt1_platform/workcell.py",
+    "srt1_platform/filecell.py",
+    "srt1_platform/manifest_deriver.py",
+    "srt1_platform/native_execution_runtime.py",
+    "srt1_platform/execution_bridge.py",
+    "srt1_platform/assistant_adapters.py",
+    "srt1_platform/change_proposal.py",
+    "srt1_platform/verification.py",
+    "srt1_platform/mcp_server.py",
+    "srt1_platform/operational_registry.py",
+    "srt1_platform/entitlements.py",
+    "srt1_platform/forge_activation.py",
+    "srt1_platform/custody.py",
+    "srt1_platform/custody_attribution.py",
+    "srt1_platform/custody_bridge.py",
+    "srt1_pro/context_bundler.py",
+    "srt1_pro/workspace_connector.py"
+  ],
+  "frontend_surfaces": [
+    "srt1_platform/pwa/experience.html",
+    "srt1_platform/pwa/dashboard.html",
+    "srt1_platform/pwa/srt1-core.html",
+    "srt1_platform/pwa/manifest.json",
+    "srt1_platform/pwa/sw.js",
+    "srt1_platform/mobile/index.html"
+  ],
+  "verification_sources": [
+    "tests/test_native_execution_runtime.py",
+    "tests/test_execution_bridge_core.py",
+    "tests/test_workcell_runtime.py",
+    "tests/test_repository_activation.py",
+    "tests/test_project_foundry.py",
+    "tests/test_forge_agent_enforcement.py",
+    "tests/test_custody_integration.py",
+    "tests/test_platform_canonical_manifest.py"
+  ],
+  "execution_authority_order": [
+    "owner_intent",
+    "project_and_mission_context",
+    "seed_continuity",
+    "workcell_scope",
+    "filecell_boundaries",
+    "native_execution",
+    "change_proposal",
+    "verification",
+    "owner_review",
+    "accepted_continuity_state"
+  ],
+  "runtime_state_roots": [
+    ".srt1/"
+  ],
+  "external_fail_closed_boundaries": [
+    "creator_private_keys",
+    "private_seed_signature_authority",
+    "private_custody_service",
+    "private_scia_memory",
+    "private_scia_security",
+    "private_audit_chain",
+    "enterprise_backend"
+  ],
+  "excluded_from_public_release": [
+    ".git/",
+    ".srt1/",
+    ".forge/",
+    "developer-pwa/",
+    "memory/",
+    "scia_memory/",
+    "scia_security/",
+    "scratch/",
+    "scratch_ledger_test/",
+    "sion_output/",
+    "blocked/",
+    "dist/",
+    "__pycache__/",
+    "srt1_platform/pwa/preview2.html"
+  ],
+  "release_validation": [
+    "python -m unittest discover -s tests",
+    "python -m compileall -q srt1_code_indexer srt1_platform srt1_pro",
+    "python -m build",
+    "inspect wheel contents against excluded_from_public_release",
+    "install wheel into a clean environment",
+    "smoke-test srt1 --help and srt1-index --help"
+  ],
+  "canonical_rule": "This manifest identifies the complete public SRT-1 platform boundary. Source modules remain authoritative for implementation; generated state and external private systems never become canonical platform source."
+}

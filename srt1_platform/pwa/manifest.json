@@ -1,8 +1,8 @@
 {
-  "name": "SRT-1 CORE Developer Platform",
-  "short_name": "SRT-1 Developer",
-  "description": "Command Center and Intelligence Hub for SRT-1 CORE",
-  "start_url": "/srt1-core.html",
+  "name": "SRT-1 Guided Work",
+  "short_name": "SRT-1",
+  "description": "Guided, bounded AI work from project understanding through human-reviewed completion.",
+  "start_url": "/experience.html",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
@@ -12,11 +12,17 @@
   "categories": ["developer", "utilities"],
   "shortcuts": [
     {
-      "name": "Open Dashboard",
-      "short_name": "Dashboard",
-      "description": "Open SRT-1 Core Dashboard",
-      "url": "/dashboard.html",
+      "name": "Open Guided Workspace",
+      "short_name": "Workspace",
+      "description": "Continue guided SRT-1 work",
+      "url": "/experience.html",
       "icons": [{ "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'><rect width='96' height='96' rx='20' fill='%2316a34a'/><text y='68' x='48' text-anchor='middle' font-size='52'>⚙</text></svg>", "sizes": "96x96" }]
+    },
+    {
+      "name": "Open Control Room",
+      "short_name": "Control Room",
+      "description": "Open advanced SRT-1 diagnostics and controls",
+      "url": "/dashboard.html"
     },
     {
       "name": "View Documentation",

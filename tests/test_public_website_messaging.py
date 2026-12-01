@@ -4,6 +4,50 @@ import re
 
 
 class PublicWebsiteMessagingTests(unittest.TestCase):
+    def test_pricing_keeps_complete_single_project_loop_in_free(self):
+        root = Path(__file__).resolve().parents[1]
+        for relative in (
+            "srt1_platform/pwa/srt1-core.html",
+            "srt1_platform/pwa/templates/home-pricing.html",
+        ):
+            content = (root / relative).read_text(encoding="utf-8")
+            self.assertIn("Turn one local project into guided, verifiable work", content)
+            self.assertIn("Bounded assistant handoff and ChangeProposal review", content)
+            self.assertIn("MCP Server and user-supplied model providers", content)
+            self.assertIn("Local mobile companion PWA", content)
+            self.assertIn("External Seed Signature identity and verification", content)
+            self.assertIn("Blueprint generation", content)
+            self.assertIn("no network required for core operation", content)
+            self.assertNotIn("100% local — zero network calls", content)
+
+    def test_pricing_positions_pro_as_multi_project_scale(self):
+        root = Path(__file__).resolve().parents[1]
+        content = (root / "srt1_platform/pwa/srt1-core.html").read_text(encoding="utf-8")
+        self.assertIn("Workspace connector — link up to 15 module folders", content)
+        self.assertIn("Cross-project Constellation, search, and continuity", content)
+        self.assertIn("Multiple simultaneous local repository runtimes", content)
+        self.assertIn("Automated provider routing, budgets, and fallback", content)
+
+    def test_public_surfaces_do_not_grant_demo_pro_or_assume_paypal(self):
+        root = Path(__file__).resolve().parents[1]
+        website = (root / "srt1_platform/pwa/srt1-core.html").read_text(encoding="utf-8")
+        clients = "\n".join(
+            (root / relative).read_text(encoding="utf-8")
+            for relative in (
+                "srt1_platform/pwa/js/platform.js",
+                "srt1_platform/pwa/api/platform.js",
+            )
+        )
+        engine = (root / "srt1_code_indexer/engine.py").read_text(encoding="utf-8")
+
+        self.assertNotIn("payment=paypal", website)
+        self.assertIn("payment=stripe", website)
+        self.assertNotIn("SRT1-PRO-DEMO", clients)
+        self.assertNotIn("active_plan: 'pro'", clients)
+        self.assertIn('"active_plan": entitlement["plan"]', engine)
+        self.assertIn('"entitlement_verified": entitlement["verified"]', engine)
+        self.assertIn('"entitlement_source": entitlement["source"]', engine)
+
     def test_dashboard_exposes_seed_signature_external_authority_status(self):
         root = Path(__file__).resolve().parents[1]
         dashboard = (root / "srt1_platform" / "pwa" / "dashboard.html").read_text(encoding="utf-8")

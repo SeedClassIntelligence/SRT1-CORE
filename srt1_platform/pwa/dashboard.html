@@ -572,6 +572,64 @@ body.theme-light .file-intel-popover{box-shadow:0 18px 40px rgba(15,23,42,0.18);
 #repoFileDetail.open {
   width: 380px;
 }
+  .mission-overview{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(300px,.65fr);gap:20px;margin-bottom:20px;}
+  .mission-lead,.continuity-card,.mission-card,.configure-project-link{background:var(--bg2);border:1px solid var(--border);border-radius:16px;}
+  .mission-lead{padding:34px;background:radial-gradient(circle at 10% 0%,var(--cyan-bg),transparent 42%),var(--bg2);}
+  .mission-kicker,.mission-card-label{font-size:10px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);margin-bottom:12px;}
+  .mission-lead h2{font-family:var(--serif);font-size:34px;font-weight:400;margin-bottom:10px;}
+  .mission-lead p,.continuity-card p,.mission-card p{color:var(--text3);font-size:13px;line-height:1.65;}
+  .mission-actions{display:flex;gap:10px;margin-top:24px;}
+  .mission-action,.mission-card button,.mission-card a{display:inline-flex;align-items:center;border:0;background:transparent;color:var(--cyan);font:700 12px var(--sans);text-decoration:none;cursor:pointer;padding:0;}
+  .mission-action{padding:10px 14px;border:1px solid var(--border2);border-radius:9px;color:var(--text);}
+  .mission-action.primary{background:var(--green);border-color:var(--green);color:#06110b;}
+  .continuity-card{padding:24px;}
+  .continuity-card strong{display:block;font-size:17px;margin-bottom:8px;}
+  .state-line{display:flex;justify-content:space-between;gap:20px;padding:11px 0;border-top:1px solid var(--border);font-size:12px;color:var(--text3);}
+  .state-line:first-of-type{margin-top:16px;}
+  .state-line b{color:var(--green);font-family:var(--mono);font-size:11px;text-transform:uppercase;}
+  .mission-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:16px;}
+  .mission-card{padding:22px;min-height:190px;display:flex;flex-direction:column;}
+  .mission-card.review{border-color:var(--amber-border);}.mission-card.next{border-color:var(--green-border);}
+  .mission-card h3{font-size:16px;margin-bottom:9px;}.mission-card p{margin-bottom:20px;}.mission-card button,.mission-card a{margin-top:auto;}
+  .configure-project-link{width:100%;padding:16px 18px;margin-bottom:24px;display:flex;align-items:center;justify-content:space-between;color:var(--text);text-align:left;cursor:pointer;}
+  .configure-project-link strong,.configure-project-link small{display:block;}.configure-project-link small{color:var(--text4);font-weight:400;margin-top:4px;}
+  .workcell-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px;margin-bottom:14px;background:var(--bg);border:1px solid var(--border);border-radius:10px;}
+  .workcell-toolbar strong,.workcell-toolbar span{display:block;}.workcell-toolbar strong{font-size:13px;}.workcell-toolbar span{font-size:11px;color:var(--text4);margin-top:3px;}
+  .workcell-toolbar select{background:var(--bg2);border:1px solid var(--border2);border-radius:8px;color:var(--text);padding:9px 12px;font:600 12px var(--sans);}
+  .workcell-card-kicker{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--cyan);font-weight:800;margin-bottom:7px;}
+  .workcell-technical{margin-top:12px;border-top:1px solid var(--border);padding-top:10px;}
+  .workcell-technical summary{color:var(--text4);font-size:11px;font-weight:700;cursor:pointer;list-style:none;}.workcell-technical summary:hover{color:var(--cyan);}
+  .workcell-technical[open] summary{margin-bottom:10px;color:var(--cyan);}
+  .custody-request-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:10px;}
+  .custody-request-field{display:flex;flex-direction:column;gap:5px;font-size:10px;color:var(--text4);font-weight:800;text-transform:uppercase;}
+  .custody-request-field input,.custody-request-field select{min-width:0;padding:8px 9px;border-radius:6px;border:1px solid var(--border2);background:var(--bg);color:var(--text);font:11px var(--mono);text-transform:none;}
+  .intelligence-workspace{margin-bottom:24px;}.intelligence-lead{padding:30px;border:1px solid var(--border);border-radius:16px;background:radial-gradient(circle at 90% 0%,var(--purple-bg),transparent 45%),var(--bg2);margin-bottom:16px;}
+  .intelligence-lead h2{font-family:var(--serif);font-size:30px;font-weight:400;margin-bottom:9px;}.intelligence-lead p,.intelligence-summary-grid p{color:var(--text3);font-size:13px;line-height:1.6;}
+  .intelligence-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px;}.intelligence-summary-grid article{padding:20px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;}.intelligence-summary-grid strong{display:block;font-size:14px;line-height:1.45;margin-bottom:8px;}
+  .intelligence-toolbox{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 18px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;margin-bottom:16px;}.intelligence-toolbox strong,.intelligence-toolbox span{display:block;}.intelligence-toolbox span{font-size:11px;color:var(--text4);margin-top:4px;}
+  .intelligence-tool-buttons{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;}.intelligence-tool-buttons button{background:var(--bg);border:1px solid var(--border2);border-radius:8px;color:var(--text2);padding:8px 10px;font:700 11px var(--sans);cursor:pointer;}.intelligence-tool-buttons button.active{color:var(--cyan);border-color:var(--cyan-border);background:var(--cyan-bg);}
+  .intelligence-tool-surface{display:none!important;}.intelligence-tool-surface.active{display:block!important;}
+  .reflection-lead{padding:30px;border:1px solid var(--border);border-radius:16px;background:radial-gradient(circle at 90% 0%,var(--amber-bg),transparent 45%),var(--bg2);margin-bottom:16px;}.reflection-lead h2{font-family:var(--serif);font-size:30px;font-weight:400;margin-bottom:9px;}.reflection-lead p,.reflection-summary-grid p{color:var(--text3);font-size:13px;line-height:1.6;}
+  .reflection-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px;}.reflection-summary-grid article{padding:20px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;}.reflection-summary-grid article.blocking{border-color:rgba(239,68,68,.25)}.reflection-summary-grid article.review{border-color:var(--amber-border)}.reflection-summary-grid strong{display:block;font:700 22px var(--mono);margin-bottom:8px;}
+  .reflection-toolbox{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 18px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;margin-bottom:16px;}.reflection-toolbox strong,.reflection-toolbox span{display:block;}.reflection-toolbox span{font-size:11px;color:var(--text4);margin-top:4px;}.reflection-tool-buttons{display:flex;gap:7px;}.reflection-tool-buttons button{background:var(--bg);border:1px solid var(--border2);border-radius:8px;color:var(--text2);padding:8px 10px;font:700 11px var(--sans);cursor:pointer;}.reflection-tool-buttons button.active{color:var(--amber);border-color:var(--amber-border);background:var(--amber-bg);}
+  .reflection-tool-surface{display:none!important;}.reflection-tool-surface.active{display:block!important;}
+  .seed-lifecycle-lead{padding:30px;border:1px solid var(--border);border-radius:16px;background:radial-gradient(circle at 90% 0%,var(--green-bg),transparent 45%),var(--bg2);margin-bottom:16px;}.seed-lifecycle-lead h2{font-family:var(--serif);font-size:30px;font-weight:400;margin-bottom:9px;}.seed-lifecycle-lead p,.seed-summary-grid p{color:var(--text3);font-size:13px;line-height:1.6;}
+  .seed-lifecycle-flow{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:16px;}.seed-lifecycle-flow div{position:relative;padding:15px;background:var(--bg2);border:1px solid var(--border);border-radius:10px;}.seed-lifecycle-flow span{display:flex;width:24px;height:24px;align-items:center;justify-content:center;border-radius:50%;background:var(--green-bg);color:var(--green);font:700 11px var(--mono);margin-bottom:10px;}.seed-lifecycle-flow strong,.seed-lifecycle-flow small{display:block;}.seed-lifecycle-flow strong{font-size:12px;}.seed-lifecycle-flow small{font-size:10px;color:var(--text4);margin-top:4px;line-height:1.4;}
+  .seed-summary-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:16px;}.seed-summary-grid article{padding:20px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;}.seed-summary-grid strong{display:block;font:700 18px var(--mono);margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .seed-toolbox{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 18px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;margin-bottom:16px;}.seed-toolbox strong,.seed-toolbox span{display:block;}.seed-toolbox span{font-size:11px;color:var(--text4);margin-top:4px;}.seed-tool-buttons{display:flex;gap:7px;}.seed-tool-buttons button{background:var(--bg);border:1px solid var(--border2);border-radius:8px;color:var(--text2);padding:8px 10px;font:700 11px var(--sans);cursor:pointer;}.seed-tool-buttons button.active{color:var(--green);border-color:var(--green-border);background:var(--green-bg);}.seed-tool-surface{display:none!important;}.seed-tool-surface.active{display:block!important;}
+  .connections-lead{padding:30px;border:1px solid var(--border);border-radius:16px;background:radial-gradient(circle at 90% 0%,var(--cyan-bg),transparent 45%),var(--bg2);margin-bottom:16px;}.connections-lead h2{font-family:var(--serif);font-size:30px;font-weight:400;margin-bottom:9px;}.connections-lead p,.connection-state-grid p{color:var(--text3);font-size:13px;line-height:1.6;}
+  .connection-state-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:16px;}.connection-state-grid article{padding:20px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;}.connection-state-grid strong{display:block;font-size:15px;margin-bottom:8px;color:var(--green);}.connection-state-grid article:nth-child(2) strong,.connection-state-grid article:nth-child(3) strong{color:var(--amber);}
+  .connection-toolbox{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 18px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;margin-bottom:16px;}.connection-toolbox strong,.connection-toolbox span{display:block;}.connection-toolbox span{font-size:11px;color:var(--text4);margin-top:4px;}.connection-tool-buttons{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;}.connection-tool-buttons button{background:var(--bg);border:1px solid var(--border2);border-radius:8px;color:var(--text2);padding:8px 10px;font:700 11px var(--sans);cursor:pointer;}.connection-tool-buttons button.active{color:var(--cyan);border-color:var(--cyan-border);background:var(--cyan-bg);}.connection-tool-surface{display:none!important;}.connection-tool-surface.active{display:block!important;}
+  .settings-lead{padding:30px;border:1px solid var(--border);border-radius:16px;background:radial-gradient(circle at 90% 0%,var(--cyan-bg),transparent 45%),var(--bg2);margin-bottom:16px;}.settings-lead h2{font-family:var(--serif);font-size:30px;font-weight:400;margin-bottom:9px;}.settings-lead p{max-width:760px;color:var(--text3);font-size:13px;line-height:1.65;}
+  .settings-domain-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:18px;}.settings-domain-grid button{display:flex;flex-direction:column;gap:7px;min-height:108px;padding:20px;background:var(--bg2);border:1px solid var(--border);border-radius:12px;color:var(--text);text-align:left;cursor:pointer;}.settings-domain-grid button:hover,.settings-domain-grid button.active{border-color:var(--cyan-border);background:var(--cyan-bg);}.settings-domain-grid span{font:700 14px var(--sans);}.settings-domain-grid small{color:var(--text4);font:400 11px/1.5 var(--sans);}.settings-tool-surface{display:none!important;scroll-margin-top:80px}.settings-tool-surface.active{display:block!important;}.repo-library-note{padding:10px 4px 2px;color:var(--text4);font-size:10px;text-align:right;}
+  .protection-model{margin:0 0 24px;padding:26px;background:linear-gradient(135deg,var(--bg2),var(--bg3));border:1px solid var(--border);border-radius:14px;overflow:hidden;}.protection-model-head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:20px;}.protection-model-head h2{font:400 25px/1.15 var(--serif);margin:4px 0 7px;}.protection-model-head p{max-width:720px;color:var(--text3);font-size:13px;line-height:1.6;}.protection-model-badge{padding:6px 10px;border:1px solid var(--green-border);border-radius:999px;background:var(--green-bg);color:var(--green);font:700 10px var(--mono);white-space:nowrap;}.protection-flow{display:grid;grid-template-columns:1fr 34px 1fr 34px 1fr;align-items:stretch;}.protection-layer{position:relative;min-height:170px;padding:20px;border:1px solid var(--border);border-radius:12px;background:var(--bg);}.protection-layer.primary{border-color:var(--cyan-border);background:var(--cyan-bg);}.protection-layer.proof{border-color:var(--green-border);background:var(--green-bg);}.protection-layer.access{border-color:var(--purple-border);background:var(--purple-bg);}.protection-layer-index{display:block;margin-bottom:14px;color:var(--text4);font:700 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;}.protection-layer h3{font-size:16px;margin-bottom:8px;}.protection-layer p{color:var(--text3);font-size:12px;line-height:1.55;}.protection-layer small{display:block;margin-top:14px;padding-top:12px;border-top:1px solid var(--border);color:var(--text2);font-size:10px;line-height:1.5;}.protection-arrow{display:flex;align-items:center;justify-content:center;color:var(--text4);font-size:20px;}.protection-lifecycle{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:18px;padding-top:18px;border-top:1px solid var(--border);}.protection-lifecycle span{padding:5px 8px;border-radius:6px;background:var(--bg);border:1px solid var(--border);color:var(--text3);font:700 10px var(--mono);}.protection-lifecycle b{color:var(--text4);font-weight:400;}
+  @media(max-width:980px){.mission-overview,.mission-grid{grid-template-columns:1fr;}.mission-card{min-height:0;}}
+  @media(max-width:980px){.intelligence-summary-grid{grid-template-columns:1fr;}.intelligence-toolbox{align-items:flex-start;flex-direction:column;}.intelligence-tool-buttons{justify-content:flex-start;}}
+  @media(max-width:980px){.reflection-summary-grid{grid-template-columns:1fr;}.reflection-toolbox{align-items:flex-start;flex-direction:column;}}
+  @media(max-width:980px){.seed-lifecycle-flow,.seed-summary-grid{grid-template-columns:1fr;}.seed-toolbox{align-items:flex-start;flex-direction:column;}}
+  @media(max-width:980px){.connection-state-grid{grid-template-columns:1fr;}.connection-toolbox{align-items:flex-start;flex-direction:column;}.connection-tool-buttons{justify-content:flex-start;}}
+  @media(max-width:720px){.settings-domain-grid{grid-template-columns:1fr;}}
+  @media(max-width:980px){.protection-model-head{flex-direction:column;}.protection-flow{grid-template-columns:1fr;gap:10px;}.protection-arrow{transform:rotate(90deg);min-height:22px;}}
   </style>
 </head>
 <body>
@@ -594,30 +652,32 @@ body.theme-light .file-intel-popover{box-shadow:0 18px 40px rgba(15,23,42,0.18);
   </div>
 </div>
 
-<!-- SIDEBAR — Refactored for Developer Workflow -->
-<!-- NOTE: Phase 2 refactor. Navigation follows: Understand → Plan → Execute → Verify → Configure -->
+<!-- SIDEBAR — complete SRT-1 operating model, grouped by user purpose -->
 <aside class="sidebar">
   <div class="sidebar-logo">
     <div class="sidebar-logo-icon">S1</div>
     <div class="sidebar-logo-text">SRT-1<span>Module Dashboard</span></div>
   </div>
   <nav class="sidebar-nav">
-    <!-- Level 2 link — go UP to Constellation -->
     <div class="nav-section">
-      <a class="nav-item" href="constellation.html" onclick="event.preventDefault();navPage('constellation')" style="color:var(--cyan);"><span class="icon">↑</span> Constellation</a>
+      <div class="nav-section-label">Create &amp; Operate</div>
+      <a class="nav-item" href="/experience.html"><span class="icon">EX</span> Workspace / Playground</a>
+      <a class="nav-item active" data-dashboard-route="overview" href="#overview" onclick="switchDashTab('overview');event.preventDefault()"><span class="icon">◆</span> Overview</a>
+      <a class="nav-item" data-dashboard-route="work" href="#work" onclick="switchDashTab('work');event.preventDefault()"><span class="icon">◉</span> Work</a>
     </div>
 
-    <!-- Tab Navigation -->
     <div class="nav-section">
-      <div class="nav-section-label">Navigate</div>
-      <a class="nav-item" href="/experience.html"><span class="icon">EX</span> Standard Experience</a>
-      <a class="nav-item active" href="#" onclick="switchDashTab('overview');event.preventDefault()"><span class="icon">◆</span> Overview</a>
-      <a class="nav-item" href="#" onclick="switchDashTab('workcells');event.preventDefault()"><span class="icon">◉</span> WorkCells</a>
-      <a class="nav-item" href="#" onclick="switchDashTab('intelligence');event.preventDefault()"><span class="icon">◈</span> Intelligence</a>
-      <a class="nav-item" href="#" onclick="switchDashTab('reflection');event.preventDefault()"><span class="icon">▣</span> Reflection</a>
-      <a class="nav-item" href="#" onclick="switchDashTab('seeds');event.preventDefault()"><span class="icon">◇</span> Seeds</a>
-      <a class="nav-item" href="#" onclick="switchDashTab('connections');event.preventDefault()"><span class="icon">◌</span> Connections</a>
-      <a class="nav-item" href="#" onclick="switchDashTab('settings');event.preventDefault()"><span class="icon">○</span> Settings</a>
+      <div class="nav-section-label">Understand &amp; Review</div>
+      <a class="nav-item" data-dashboard-route="reviews" href="#reviews" onclick="switchDashTab('reviews');event.preventDefault()"><span class="icon">▣</span> Reviews</a>
+      <a class="nav-item" data-dashboard-route="intelligence" href="#intelligence" onclick="switchDashTab('intelligence');event.preventDefault()"><span class="icon">◈</span> Intelligence</a>
+    </div>
+
+    <div class="nav-section">
+      <div class="nav-section-label">Govern &amp; Connect</div>
+      <a class="nav-item" data-dashboard-route="integrations" href="#integrations" onclick="switchDashTab('integrations');event.preventDefault()"><span class="icon">◌</span> Integrations</a>
+      <a class="nav-item" href="constellation.html" onclick="event.preventDefault();navPage('constellation')"><span class="icon">↑</span> Constellation</a>
+      <a class="nav-item" href="observatory.html" onclick="event.preventDefault();navPage('observatory')"><span class="icon">◎</span> Observatory</a>
+      <a class="nav-item" data-dashboard-route="settings" href="#settings" onclick="switchDashTab('settings');event.preventDefault()"><span class="icon">○</span> Settings</a>
     </div>
 
     <!-- Quick Links -->
@@ -629,10 +689,6 @@ body.theme-light .file-intel-popover{box-shadow:0 18px 40px rgba(15,23,42,0.18);
       <a class="nav-item" href="Install-SRT1.ps1" download><span class="icon">⬇️</span> Download Installer</a>
     </div>
 
-    <!-- Level 4 link — go DOWN to Observatory -->
-    <div class="nav-section">
-      <a class="nav-item" href="observatory.html" onclick="event.preventDefault();navPage('observatory')" style="color:var(--purple);"><span class="icon">◎</span> Observatory</a>
-    </div>
   </nav>
 
   <!-- AI-Agnostic indicator -->
@@ -737,6 +793,14 @@ body.theme-light .file-intel-popover{box-shadow:0 18px 40px rgba(15,23,42,0.18);
         <div class="repo-manager-label">Freshness</div>
         <div class="repo-manager-value" id="repoManagerFreshness">unknown</div>
       </div>
+      <div class="repo-manager-item">
+        <div class="repo-manager-label">Edition</div>
+        <div class="repo-manager-value" id="repoEntitlementPlan">checking</div>
+      </div>
+      <div class="repo-manager-item">
+        <div class="repo-manager-label">Project Allowance</div>
+        <div class="repo-manager-value" id="repoEntitlementUsage">checking</div>
+      </div>
     </div>
     <div class="repo-manager-actions">
       <input type="text" class="repo-path-input" id="repoPathInput" placeholder="Paste local repository path..." />
@@ -758,7 +822,7 @@ body.theme-light .file-intel-popover{box-shadow:0 18px 40px rgba(15,23,42,0.18);
   </section>
 
   <!-- STAT CARDS -->
-  <div class="stats-row">
+  <div class="stats-row" id="intelligence-metrics">
     <div class="stat-card green">
       <div class="stat-label">Files Indexed</div>
       <div class="stat-value" id="statFiles">—</div>
@@ -825,19 +889,90 @@ body.theme-light .file-intel-popover{box-shadow:0 18px 40px rgba(15,23,42,0.18);
     </div>
   </div>
 
-  <!-- DASHBOARD TABS -->
-  <div class="dash-tabs">
-    <button class="dash-tab active" onclick="switchDashTab('overview',this)">Overview</button>
-    <button class="dash-tab" onclick="switchDashTab('workcells',this)">WorkCells</button>
-    <button class="dash-tab" onclick="switchDashTab('intelligence',this)">Intelligence</button>
-    <button class="dash-tab" onclick="switchDashTab('reflection',this)">Reflection</button>
-    <button class="dash-tab" onclick="switchDashTab('seeds',this)">Seeds</button>
-    <button class="dash-tab" onclick="switchDashTab('connections',this)">Connections</button>
-    <button class="dash-tab" onclick="switchDashTab('settings',this)">Settings</button>
-  </div>
-
   <!-- TAB: OVERVIEW -->
   <div class="dash-pane active" id="pane-overview">
+
+  <section class="mission-overview" id="missionOverview" aria-label="Current mission state">
+    <div class="mission-lead">
+      <div class="mission-kicker">CURRENT MODULE</div>
+      <h2>SRT1 CODING</h2>
+      <p>One understood module, one bounded work environment, and a clear path from active work to verified completion.</p>
+      <div class="mission-actions">
+        <a class="mission-action primary" href="/experience.html">Continue active work</a>
+        <button class="mission-action" type="button" onclick="switchDashTab('workcells')">Open WorkCells</button>
+      </div>
+    </div>
+    <div class="continuity-card">
+      <div class="mission-card-label">AI Continuity State</div>
+      <strong id="continuityHeadline">Project understanding is available</strong>
+      <p id="continuityDetail">SRT-1 has a current manifest and bounded context. Historical repository detail remains available under Intelligence.</p>
+      <div class="state-line"><span>Understanding</span><b id="continuityFreshness">Checking</b></div>
+      <div class="state-line"><span>Execution boundary</span><b id="continuityBoundary">Checking</b></div>
+      <div class="state-line"><span>Drift posture</span><b id="continuityDrift">Checking</b></div>
+    </div>
+  </section>
+
+  <section class="mission-grid" aria-label="Mission priorities">
+    <article class="mission-card">
+      <div class="mission-card-label">Active Work</div>
+      <h3>Resume the current WorkCell</h3>
+      <p>Conversation, scope, assistant handoff, and evidence stay attached to the active task.</p>
+      <button type="button" onclick="switchDashTab('workcells')">View active work →</button>
+    </article>
+    <article class="mission-card review">
+      <div class="mission-card-label">Needs Your Review</div>
+      <h3 id="reviewHeadline">Review queue is loading</h3>
+      <p>Proposals and verification evidence remain separate from automatic execution.</p>
+      <button type="button" onclick="switchDashTab('reflection')">Open review evidence →</button>
+    </article>
+    <article class="mission-card next">
+      <div class="mission-card-label">Next Best Action</div>
+      <h3>Continue in the guided workspace</h3>
+      <p>SRT-1 will keep the selected task inside its approved files and continuity context.</p>
+      <a href="/experience.html">Continue work →</a>
+    </article>
+  </section>
+
+  <section class="protection-model" id="protectionModel" aria-labelledby="protectionModelTitle">
+    <div class="protection-model-head">
+      <div>
+        <div class="mission-kicker">ONE OPERATING ENVIRONMENT</div>
+        <h2 id="protectionModelTitle">How SRT-1 protects the work</h2>
+        <p>SRT-1 keeps the mission understandable and continuous. Forge holds every participating agent to the required proof. Custody protects repository access when outside contributors enter the work.</p>
+      </div>
+      <span class="protection-model-badge">HUMAN DECISION REMAINS FINAL</span>
+    </div>
+    <div class="protection-flow">
+      <article class="protection-layer primary">
+        <span class="protection-layer-index">Mission and continuity</span>
+        <h3>SRT-1 coordinates</h3>
+        <p>Understands the repository, preserves chronological context, creates bounded WorkCells, coordinates assistants, monitors execution, and returns the result for review.</p>
+        <small>Always present · one SRT-1 lifecycle</small>
+      </article>
+      <div class="protection-arrow" aria-hidden="true">→</div>
+      <article class="protection-layer proof">
+        <span class="protection-layer-index">Agent governance</span>
+        <h3>Forge governs proof</h3>
+        <p>Binds capabilities to tests and evidence, records holds and attempts, checks provenance, and prevents unsupported completion claims from any participating agent.</p>
+        <small>Baseline protection · visible in Work and Reviews</small>
+      </article>
+      <div class="protection-arrow" aria-hidden="true">→</div>
+      <article class="protection-layer access">
+        <span class="protection-layer-index">External repository access</span>
+        <h3>Custody controls access</h3>
+        <p>Governs contributor doors, repository and path rights, agreements, credentials, expiration, gateway enforcement, and custody evidence.</p>
+        <small>Enterprise external contributors · Not required for private local work</small>
+      </article>
+    </div>
+    <div class="protection-lifecycle" aria-label="Governed work lifecycle">
+      <span>OBJECTIVE</span><b>→</b><span>UNDERSTAND</span><b>→</b><span>WORKCELL</span><b>→</b><span>GOVERNED EXECUTION</span><b>→</b><span>VERIFY</span><b>→</b><span>OWNER DECISION</span><b>→</b><span>CONTINUITY</span>
+    </div>
+  </section>
+
+  <button class="configure-project-link" type="button" onclick="switchDashTab('settings')">
+    <span><strong>Configure Project</strong><small>Full repository controls, entitlement, and known projects</small></span>
+    <span aria-hidden="true">→</span>
+  </button>
 
   <!-- CODE INTELLIGENCE + VERIFICATION -->
   <div class="grid-2" id="seed-farm" style="scroll-margin-top: 80px;">
@@ -899,8 +1034,46 @@ body.theme-light .file-intel-popover{box-shadow:0 18px 40px rgba(15,23,42,0.18);
   <!-- TAB: INTELLIGENCE -->
   <div class="dash-pane" id="pane-intelligence">
 
+  <section class="intelligence-workspace" id="intelligenceWorkspace">
+    <div class="intelligence-lead">
+      <div class="mission-kicker">MODULE INTELLIGENCE</div>
+      <h2>How this module is built</h2>
+      <p>SRT-1 has segmented the repository into FileCells, mapped its symbols and relationships, and retained the full technical index for focused exploration.</p>
+    </div>
+    <div class="intelligence-summary-grid">
+      <article>
+        <div class="mission-card-label">Architecture at a glance</div>
+        <strong>Python orchestration with a browser-based operating surface</strong>
+        <p>Core indexing, continuity, WorkCell governance, verification, and local interfaces remain separated by module ownership.</p>
+      </article>
+      <article>
+        <div class="mission-card-label">Risk that deserves attention</div>
+        <strong>Authentication, file operations, and bounded execution</strong>
+        <p>These areas receive focused verification because they carry the highest consequence if an assistant escapes its assigned scope.</p>
+      </article>
+      <article>
+        <div class="mission-card-label">Continuity posture</div>
+        <strong>Current manifest and reusable context</strong>
+        <p>Agents can start from SRT-1’s segmented understanding instead of rereading the repository indiscriminately.</p>
+      </article>
+    </div>
+    <div class="intelligence-toolbox">
+      <div>
+        <strong>Explore technical intelligence</strong>
+        <span>Open only the level of detail needed for the question you are answering.</span>
+      </div>
+      <div class="intelligence-tool-buttons">
+        <button type="button" onclick="showIntelligenceTool('codebase-map',this)">Code map</button>
+        <button type="button" onclick="showIntelligenceTool('repoExplorer',this)">Files &amp; dependencies</button>
+        <button type="button" onclick="showIntelligenceTool('intelligence-metrics',this)">Index metrics</button>
+        <button type="button" onclick="showIntelligenceTool('analytics-activity',this)">Activity</button>
+      </div>
+    </div>
+    <div id="intelligenceToolStage"></div>
+  </section>
+
   <!-- LANGUAGE COVERAGE (NEW) -->
-  <div class="panel" style="margin-bottom:24px;">
+  <div class="panel" id="languageCoveragePanel" style="margin-bottom:24px;">
     <div class="panel-header">
       <div class="panel-title">Language Coverage <span class="info-icon" data-tooltip="Shows parsing fidelity per language. Full AST = deep parse tree. Structural = regex extraction. Deep = LLM-enhanced.">?</span></div>
     </div>
@@ -914,20 +1087,133 @@ body.theme-light .file-intel-popover{box-shadow:0 18px 40px rgba(15,23,42,0.18);
   <!-- TAB: REFLECTION -->
   <div class="dash-pane" id="pane-reflection">
 
+  <section class="reflection-workspace" id="reflectionWorkspace">
+    <div class="reflection-lead">
+      <div class="mission-kicker">REFLECTION &amp; REVIEW</div>
+      <h2>What needs a decision</h2>
+      <p>SRT-1 reports divergence and evidence. It does not silently repair, delete, or rewrite code. Findings become governed work only after review.</p>
+    </div>
+    <div class="reflection-summary-grid">
+      <article class="blocking">
+        <div class="mission-card-label">Blocking now</div>
+        <strong id="reflectionBlockingCount">Checking</strong>
+        <p>Hard stops or failed verification that prevent governed completion.</p>
+      </article>
+      <article class="review">
+        <div class="mission-card-label">Needs review</div>
+        <strong id="reflectionReviewCount">Checking</strong>
+        <p>Duplicate and overlap evidence that requires a human determination.</p>
+      </article>
+      <article>
+        <div class="mission-card-label">Informational</div>
+        <strong id="reflectionInfoCount">Checking</strong>
+        <p>Potentially unused functions and lower-consequence observations.</p>
+      </article>
+    </div>
+    <div id="reviewForgeGovernance" class="workcell-provider-readiness" aria-live="polite">
+      <div class="workcell-provider-readiness-head">
+        <span>Build proof before decision</span>
+        <span class="workcell-package-status">checking Forge</span>
+      </div>
+      <div class="workcell-review-lane-copy">Forge determines whether the evidence permits a completion claim. The owner determines whether the work is accepted.</div>
+    </div>
+    <div class="reflection-toolbox">
+      <div><strong>Review evidence</strong><span>Open the evidence needed for the decision in front of you.</span></div>
+      <div class="reflection-tool-buttons">
+        <button type="button" onclick="showReflectionTool('seed-farm',this)">Finding evidence</button>
+        <button type="button" onclick="showReflectionTool('manage-verify',this)">System verification</button>
+      </div>
+    </div>
+    <div id="reflectionToolStage"></div>
+  </section>
+
   </div><!-- end pane-reflection (reflection guardrails will be moved here via JS) -->
 
   <!-- TAB: SEEDS -->
   <div class="dash-pane" id="pane-seeds">
+
+  <section class="seed-lifecycle-workspace" id="seedLifecycleWorkspace">
+    <div class="seed-lifecycle-lead">
+      <div class="mission-kicker">GOVERNED WORK LIFECYCLE</div>
+      <h2>From intent to verified completion</h2>
+      <p>A Seed preserves why the work exists. SRT-1 then creates bounded context, attaches a WorkCell, records evidence, and returns the result for a human decision.</p>
+    </div>
+    <div class="seed-lifecycle-flow" aria-label="Seed lifecycle">
+      <div><span>1</span><strong>Plant</strong><small>Capture the objective</small></div>
+      <div><span>2</span><strong>Understand</strong><small>Build relevant context</small></div>
+      <div><span>3</span><strong>WorkCell</strong><small>Constrain the work</small></div>
+      <div><span>4</span><strong>Verify</strong><small>Collect evidence</small></div>
+      <div><span>5</span><strong>Decide</strong><small>Accept or return</small></div>
+    </div>
+    <div class="seed-summary-grid">
+      <article><div class="mission-card-label">Active seed</div><strong id="seedActiveSummary">Checking</strong><p>The objective currently attached to active governed work.</p></article>
+      <article><div class="mission-card-label">Waiting</div><strong id="seedWaitingSummary">Checking</strong><p>Planted work that has not yet reached completion.</p></article>
+      <article><div class="mission-card-label">Completed</div><strong id="seedCompletedSummary">Checking</strong><p>Work with a recorded completion state.</p></article>
+    </div>
+    <div class="seed-toolbox">
+      <div><strong>Open lifecycle records</strong><span>Review the queue needed for the current decision.</span></div>
+      <div class="seed-tool-buttons">
+        <button type="button" onclick="showSeedTool('seed-plan-stage',this)">Plant &amp; plan</button>
+        <button type="button" onclick="showSeedTool('seed-queue',this)">All Seeds</button>
+        <button type="button" onclick="showSeedTool('fix-queue',this)">Finding-created work</button>
+      </div>
+    </div>
+    <div id="seedToolStage"><div id="seed-plan-stage" class="seed-tool-surface"></div></div>
+  </section>
 
   </div><!-- end pane-seeds (seed panels will be moved here via JS) -->
 
   <!-- TAB: CONNECTIONS -->
   <div class="dash-pane" id="pane-connections">
 
+  <section class="connections-workspace" id="connectionsWorkspace">
+    <div class="connections-lead">
+      <div class="mission-kicker">INTEGRATIONS &amp; DELIVERY</div>
+      <h2>How SRT-1 connects</h2>
+      <p>Every connection has a specific job. SRT-1 remains the continuity and boundary authority while assistants, MCP clients, communication channels, and mobile review attach through explicit interfaces.</p>
+    </div>
+    <div class="connection-state-grid">
+      <article><div class="mission-card-label">Context delivery</div><strong id="contextConnectionState">Local context ready</strong><p>Generated instructions and MCP tools carry bounded project understanding into supported assistants.</p></article>
+      <article><div class="mission-card-label">Assistant runtime</div><strong id="assistantConnectionState">Not configured</strong><p>Assistant selection and credentials remain explicit and WorkCell-scoped.</p></article>
+      <article><div class="mission-card-label">Team intake</div><strong id="teamConnectionState">Local endpoint only</strong><p>Slack-shaped intake is available locally; team authorization and cloud routing remain external.</p></article>
+      <article><div class="mission-card-label">Mobile review</div><strong id="mobileConnectionState">Available on this engine</strong><p>The PWA can review local runtime state using a revocable companion token.</p></article>
+      <article><div class="mission-card-label">Enterprise external access</div><strong id="custodyConnectionState">Checking Custody</strong><p>Private local work does not require Custody. External contributor access fails closed unless a Custody service is explicitly connected.</p></article>
+    </div>
+    <div id="custodyIntegrationDetail" class="workcell-provider-readiness" aria-live="polite">
+      <div class="workcell-provider-readiness-head"><span>Custody Core boundary</span><span class="workcell-package-status">checking</span></div>
+      <div class="workcell-review-lane-copy">Checking the independently deployed repository-access service. SRT-1 will not invent doors, credentials, or agreements.</div>
+    </div>
+    <div class="connection-toolbox">
+      <div><strong>Configure a connection</strong><span>Open one connection boundary at a time.</span></div>
+      <div class="connection-tool-buttons">
+        <button type="button" onclick="showConnectionTool('ai-connection',this)">Context &amp; MCP</button>
+        <button type="button" onclick="showConnectionTool('assistant-adapters',this)">Assistant handoff</button>
+        <button type="button" onclick="showConnectionTool('api-keys',this)">Session credentials</button>
+        <button type="button" onclick="showConnectionTool('slack-seed-surface',this)">Team intake</button>
+      </div>
+    </div>
+    <div id="connectionToolStage"></div>
+  </section>
+
   </div><!-- end pane-connections (assistant connection panels will be moved here via JS) -->
 
   <!-- TAB: SETTINGS -->
   <div class="dash-pane" id="pane-settings">
+
+  <section class="settings-workspace" id="settingsWorkspace">
+    <div class="settings-lead">
+      <div class="mission-kicker">ENGINE CONFIGURATION</div>
+      <h2>Configure this SRT-1 engine</h2>
+      <p>Project selection, commercial entitlement, installation, mobile access, and external signing are separate boundaries. Changing one does not silently change the others.</p>
+    </div>
+    <div class="settings-domain-grid">
+      <button type="button" onclick="showSettingsTool('repositoryManager',this)"><span>Project &amp; runtime</span><small>Repository, engine, and project allowance</small></button>
+      <button type="button" onclick="showSettingsTool('manage-license',this)"><span>Plan &amp; billing</span><small>Core, Pro, Enterprise, and verified entitlement</small></button>
+      <button type="button" onclick="showSettingsTool('manage-downloads',this)"><span>Install &amp; mobile</span><small>Core installation and companion access</small></button>
+      <button type="button" onclick="showSettingsTool('seed-signature-settings',this)"><span>External authority</span><small>Seed Signature status and fail-closed policy</small></button>
+    </div>
+    <div id="settingsToolStage"></div>
+  </section>
 
   <!-- LICENSE + DOWNLOADS -->
   <div class="grid-2">
@@ -953,9 +1239,15 @@ body.theme-light .file-intel-popover{box-shadow:0 18px 40px rgba(15,23,42,0.18);
       </div>
       <!-- Upgrade License CTA (shown for free-tier users) -->
       <div id="licenseUpgrade" style="margin-top:16px;padding:16px;background:linear-gradient(135deg,rgba(88,166,255,.06),rgba(57,208,216,.04));border:1px solid rgba(88,166,255,.2);border-radius:10px;">
-        <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:6px;">Unlock Pro Features</div>
-        <div style="font-size:12px;color:var(--text3);line-height:1.6;margin-bottom:12px;">Upgrade to Pro for richer local constellation coordination, multi-workspace observability, and advanced packaging. Core remains local-first and usable without proprietary backend services.</div>
-        <a href="/contact.html?plan=pro&intent=pricing-review" style="display:block;text-align:center;padding:10px;border-radius:8px;font-weight:700;font-size:13px;background:var(--blue,#58a6ff);color:#000;border:none;cursor:pointer;text-decoration:none;">Join Pro pricing review</a>
+        <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:6px;">Plan and billing</div>
+        <div id="billingReadiness" style="font-size:12px;color:var(--text3);line-height:1.6;margin-bottom:12px;">Checking authenticated billing readiness...</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="download-btn" id="billingProButton" type="button" onclick="startStripeCheckout('pro')" disabled>Choose Pro</button>
+          <button class="download-btn" id="billingEnterpriseButton" type="button" onclick="startStripeCheckout('enterprise')" disabled>Choose Enterprise</button>
+          <button class="download-btn" id="billingPortalButton" type="button" onclick="openStripePortal()" disabled>Manage billing</button>
+          <a class="download-btn" id="billingSignIn" href="/auth.html?mode=login&amp;next=dashboard.html">Sign in</a>
+        </div>
+        <div style="font-size:10px;color:var(--text4);line-height:1.5;margin-top:10px;">Paid capability activates only after a verified Stripe webhook binds the subscription to this authenticated SRT-1 account. Checkout success alone never unlocks Pro or Enterprise.</div>
       </div>
     </div>
 
@@ -1354,8 +1646,22 @@ body.theme-light .file-intel-popover{box-shadow:0 18px 40px rgba(15,23,42,0.18);
   <div class="grid-2" id="authority-surface" style="margin-bottom:32px;scroll-margin-top:80px;">
     <div class="panel" style="grid-column:1 / -1;">
       <div class="panel-header">
-        <div class="panel-title">WorkCell Operations <span class="info-icon" data-tooltip="Persistent WorkCells are bounded environments. Seeds activate WorkCell executions with their own package, scope, and verification state.">?</span></div>
+        <div>
+          <div class="mission-kicker" style="margin-bottom:6px;">WorkCell Operations</div>
+          <div class="panel-title">Your Governed Work <span class="info-icon" data-tooltip="Persistent WorkCells are bounded environments. Seeds activate WorkCell executions with their own package, scope, and verification state.">?</span></div>
+          <div style="font-size:12px;color:var(--text4);margin-top:6px;">Active and recent work, each with its own objective, allowed scope, continuity, evidence, and review path.</div>
+        </div>
         <div class="panel-badge info" id="workcellBadge">LOADING</div>
+      </div>
+      <div class="workcell-toolbar">
+        <div>
+          <strong>Work environments</strong>
+          <span id="workcellListSummary">Showing the work that needs attention now</span>
+        </div>
+        <select id="workcellViewFilter" onchange="renderWorkCells(lastWorkCellsPayload, engineStatus?.active_seed)">
+          <option value="active">Active and recent work</option>
+          <option value="history">Recent history</option>
+        </select>
       </div>
       <div class="workcell-summary">
         <div class="workcell-metric">
@@ -1435,7 +1741,7 @@ body.theme-light .file-intel-popover{box-shadow:0 18px 40px rgba(15,23,42,0.18);
       </div>
     </div>
 
-    <div class="panel">
+    <div class="panel" id="seed-signature-settings">
       <div class="panel-header">
         <div class="panel-title">Seed Signature <span class="info-icon" data-tooltip="External signing authority. Core records status and fails closed when required signing is unavailable.">?</span></div>
         <div class="panel-badge warn" id="seedSignatureBadge">CHECKING</div>
@@ -1791,8 +2097,17 @@ function openDashboardPanel(tabId, targetId, options = {}) {
 
 function resolveDashboardHash() {
   const raw = (window.location.hash || '').replace(/^#/, '');
-  if (!raw) return;
+  if (!raw) {
+    switchDashTab('overview');
+    return;
+  }
   const routes = {
+    'overview': { tab: 'overview', target: 'missionOverview', hash: 'overview' },
+    'work': { tab: 'workcells', target: 'authority-surface', hash: 'work' },
+    'reviews': { tab: 'reflection', target: 'reflectionWorkspace', hash: 'reviews' },
+    'intelligence': { tab: 'intelligence', target: 'intelligenceWorkspace', hash: 'intelligence' },
+    'integrations': { tab: 'connections', target: 'connectionsWorkspace', hash: 'integrations' },
+    'settings': { tab: 'settings', target: 'settingsWorkspace', hash: 'settings' },
     'architecture-blueprint': { tab: 'workcells', target: 'authority-surface' },
     'authority-surface': { tab: 'workcells', target: 'authority-surface' },
     'workcells': { tab: 'workcells', target: 'authority-surface' },
@@ -2260,8 +2575,12 @@ async function loadManifest(options = {}) {
 
 async function loadDashboardSummary() {
   try {
-    const r = await fetch(API + '/dashboard-summary');
+    const [r, entitlementResponse] = await Promise.all([
+      fetch(API + '/dashboard-summary'),
+      fetch(API + '/api/v1/entitlement')
+    ]);
     const summary = await r.json();
+    const entitlement = await entitlementResponse.json();
     const repoName = summary.repo || 'Unknown';
     const files = summary.files_indexed || 0;
     const syms = summary.symbols_indexed || 0;
@@ -2273,6 +2592,7 @@ async function loadDashboardSummary() {
     const trust = summary.trust || {};
     const sig = summary.manifest_hash ? summary.manifest_hash.substring(0, 16) : 'N/A';
     renderRepositoryManager(summary.repository_activation, summary);
+    renderRepositoryEntitlement(entitlement);
 
     document.getElementById('repoName').textContent = repoName;
     if (repoName !== 'Unknown') {
@@ -2536,10 +2856,25 @@ function setRepositoryReadiness(id, value, ready) {
   el.classList.toggle('warn', !ready);
 }
 
+function isUserVisibleRepository(repo) {
+  if (repo?.active) return true;
+  const name = String(repo?.name || '').toLowerCase();
+  const path = String(repo?.path || '').toLowerCase().replaceAll('/', '\\');
+  return !(
+    path.includes('\\appdata\\local\\temp\\') ||
+    path.startsWith('c:\\tmp\\') ||
+    /^srt1-gate/.test(name) ||
+    /^tmp[-_]/.test(name) ||
+    name.includes('test-fixture')
+  );
+}
+
 function renderRepositoryLibraryLegacy(repositories, activeRepoId) {
   const listEl = document.getElementById('repoLibraryList');
   if (!listEl) return;
-  const repos = Array.isArray(repositories) ? repositories : [];
+  const allRepos = Array.isArray(repositories) ? repositories : [];
+  const repos = allRepos.filter(isUserVisibleRepository);
+  const hiddenCount = allRepos.length - repos.length;
   if (!repos.length) {
     listEl.innerHTML = `
       <div class="repo-library-item">
@@ -2564,13 +2899,15 @@ function renderRepositoryLibraryLegacy(repositories, activeRepoId) {
         </div>
       </div>
     `;
-  }).join('');
+  }).join('') + (hiddenCount ? `<div class="repo-library-note">${hiddenCount} diagnostic records hidden from the normal project list.</div>` : '');
 }
 
 renderRepositoryLibrary = function(repositories, activeRepoId) {
   const listEl = document.getElementById('repoLibraryList');
   if (!listEl) return;
-  const repos = Array.isArray(repositories) ? repositories : [];
+  const allRepos = Array.isArray(repositories) ? repositories : [];
+  const repos = allRepos.filter(isUserVisibleRepository);
+  const hiddenCount = allRepos.length - repos.length;
   if (!repos.length) {
     listEl.innerHTML = `
       <div class="repo-library-item">
@@ -2602,7 +2939,7 @@ renderRepositoryLibrary = function(repositories, activeRepoId) {
         </div>
       </div>
     `;
-  }).join('');
+  }).join('') + (hiddenCount ? `<div class="repo-library-note">${hiddenCount} diagnostic records hidden from the normal project list.</div>` : '');
 };
 
 function renderRepositoryManager(activation, summary) {
@@ -2649,6 +2986,109 @@ function renderRepositoryManager(activation, summary) {
   renderRepositoryLibrary(activation?.repositories || [], activation?.active_repo_id || active?.repo_id || null);
 }
 
+function renderRepositoryEntitlement(entitlement) {
+  const planEl = document.getElementById('repoEntitlementPlan');
+  const usageEl = document.getElementById('repoEntitlementUsage');
+  if (!planEl || !usageEl) return;
+  const plan = String(entitlement?.plan || 'core').toUpperCase();
+  const used = Number(entitlement?.registered_repositories || 0);
+  const limit = entitlement?.max_repositories;
+  const grandfathered = limit !== null && used > Number(limit);
+  planEl.textContent = `${plan}${entitlement?.verified ? ' · verified' : ' · local default'}`;
+  usageEl.textContent = limit === null
+    ? `${used} registered · no configured cap`
+    : `${used} of ${limit}${grandfathered ? ' · existing projects grandfathered' : ''}`;
+}
+
+function getBillingAccessToken() {
+  try { return window.localStorage?.getItem('srt1_access_token') || ''; }
+  catch (_) { return ''; }
+}
+
+function setBillingMessage(message, tone = 'muted') {
+  const element = document.getElementById('billingReadiness');
+  if (!element) return;
+  element.textContent = message;
+  element.style.color = tone === 'ready' ? 'var(--green)' : (tone === 'warn' ? 'var(--amber)' : 'var(--text3)');
+}
+
+async function loadBillingStatus() {
+  const token = getBillingAccessToken();
+  const proButton = document.getElementById('billingProButton');
+  const enterpriseButton = document.getElementById('billingEnterpriseButton');
+  const portalButton = document.getElementById('billingPortalButton');
+  const signIn = document.getElementById('billingSignIn');
+  if (!token) {
+    setBillingMessage('Sign in to verify your plan, start checkout, or manage an existing Stripe subscription. Core remains available locally.', 'warn');
+    if (signIn) signIn.style.display = '';
+    return;
+  }
+  if (signIn) signIn.style.display = 'none';
+  try {
+    const response = await fetch(API + '/api/v1/billing/status', {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    const status = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(status.error || 'Billing readiness is unavailable');
+    const plans = status.plans_ready || [];
+    if (proButton) proButton.disabled = !(status.checkout_ready && plans.includes('pro'));
+    if (enterpriseButton) enterpriseButton.disabled = !(status.checkout_ready && plans.includes('enterprise'));
+    if (portalButton) portalButton.disabled = !(status.portal_ready && status.customer_bound);
+    const plan = String(status.plan || 'core').toUpperCase();
+    setBillingMessage(status.configured
+      ? `${plan} account status loaded. ${status.entitlement_verified ? 'Paid entitlement is verified.' : 'No verified paid entitlement is active.'}`
+      : `${plan} remains active. Stripe configuration still needs: ${(status.missing || []).join(', ') || 'server configuration'}.`,
+      status.configured ? 'ready' : 'warn');
+  } catch (error) {
+    setBillingMessage(`${error.message}. Core remains fail-closed at one project.`, 'warn');
+  }
+}
+
+async function startStripeCheckout(plan) {
+  const token = getBillingAccessToken();
+  if (!token) return window.location.assign('/auth.html?mode=login&next=dashboard.html');
+  setBillingMessage(`Preparing ${plan} checkout...`);
+  try {
+    const response = await fetch(API + '/api/v1/billing/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ plan })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.checkout_url) throw new Error(result.error || 'Checkout is unavailable');
+    window.location.assign(result.checkout_url);
+  } catch (error) {
+    setBillingMessage(`${error.message}. No plan change was made.`, 'warn');
+  }
+}
+
+async function openStripePortal() {
+  const token = getBillingAccessToken();
+  if (!token) return window.location.assign('/auth.html?mode=login&next=dashboard.html');
+  setBillingMessage('Opening Stripe billing management...');
+  try {
+    const response = await fetch(API + '/api/v1/billing/portal', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: '{}'
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.portal_url) throw new Error(result.error || 'Billing portal is unavailable');
+    window.location.assign(result.portal_url);
+  } catch (error) {
+    setBillingMessage(`${error.message}. No billing settings were changed.`, 'warn');
+  }
+}
+
+function renderRepositoryLimit(result) {
+  const statusEl = document.getElementById('repositoryManagerStatus');
+  const subtitleEl = document.getElementById('repositoryManagerSubtitle');
+  if (statusEl) statusEl.textContent = 'Core project limit';
+  if (subtitleEl) subtitleEl.innerHTML = 'Core includes one project. Existing registrations remain available. <a href="/srt1-core.html#pricing" style="color:var(--blue)">View Pro options</a> to add projects.';
+  renderRepositoryEntitlement({
+    ...(result.entitlement || {}),
+    registered_repositories: (result.repositories || []).length,
+  });
+}
+
 async function registerCurrentRepository() {
   const statusEl = document.getElementById('repositoryManagerStatus');
   const original = statusEl?.textContent || 'checking';
@@ -2663,6 +3103,10 @@ async function registerCurrentRepository() {
       body: JSON.stringify({})
     });
     const result = await response.json();
+    if (result.status === 'limit_reached') {
+      renderRepositoryLimit(result);
+      return;
+    }
     if (!response.ok || ['error', 'unavailable'].includes(result.status)) {
       throw new Error(result.error || 'Repository registration failed');
     }
@@ -2702,6 +3146,10 @@ async function registerRepositoryPath() {
       body: JSON.stringify({ path })
     });
     const result = await response.json();
+    if (result.status === 'limit_reached') {
+      renderRepositoryLimit(result);
+      return;
+    }
     if (!response.ok || ['error', 'unavailable'].includes(result.status)) {
       throw new Error(result.error || 'Repository path registration failed');
     }
@@ -3162,6 +3610,119 @@ async function loadWorkCellActivity(queueSeedId, append = false, button = null) 
   }
 }
 
+async function loadForgeGovernance() {
+  const panels = [
+    document.getElementById('workcellForgeGovernance'),
+    document.getElementById('reviewForgeGovernance'),
+  ].filter(Boolean);
+  if (!panels.length) return;
+  try {
+    const response = await fetch(API + '/api/v1/forge/status');
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Forge status unavailable');
+    const ready = result.allowed === true && result.current === true;
+    const hard = Array.isArray(result.hard) ? result.hard.filter(Boolean) : [];
+    const bodyFor = panel => `
+      <div class="workcell-provider-readiness-head">
+        <span>${panel.id === 'reviewForgeGovernance' ? 'Forge proof and owner decision' : 'Forge Governance'}</span>
+        <span class="workcell-package-status ${ready ? 'ready' : ''}">${ready ? 'proof current' : 'completion blocked'}</span>
+      </div>
+      <div class="workcell-review-lane-copy"><strong>${escapeHtml(result.headline || 'Forge status needs attention')}</strong></div>
+      <div class="workcell-review-lane-copy" style="margin-top:6px;">${escapeHtml(result.detail || '')}</div>
+      ${hard.length ? `<div class="workcell-provider-readiness-grid" style="margin-top:8px;">${hard.slice(0, 5).map(item => `<span class="workcell-provider-check">needed ${escapeHtml(item)}</span>`).join('')}</div>` : ''}
+      <div class="workcell-review-lane-copy" style="margin-top:9px;">Forge evidence is required before this WorkCell can be completed. A passing gate permits owner review; it never replaces the owner's decision.</div>
+    `;
+    panels.forEach(panel => {
+      panel.className = `workcell-provider-readiness ${ready ? 'ready' : ''}`;
+      panel.innerHTML = bodyFor(panel);
+    });
+  } catch (error) {
+    const body = `
+      <div class="workcell-provider-readiness-head"><span>Forge Governance</span><span class="workcell-package-status">unavailable</span></div>
+      <div class="workcell-review-lane-copy">${escapeHtml(error.message || 'Forge status unavailable')}. Completion remains blocked until SRT-1 can verify the proof gate.</div>
+    `;
+    panels.forEach(panel => {
+      panel.className = 'workcell-provider-readiness';
+      panel.innerHTML = body;
+    });
+  }
+}
+
+async function loadCustodyIntegration() {
+  const state = document.getElementById('custodyConnectionState');
+  const panel = document.getElementById('custodyIntegrationDetail');
+  if (!state || !panel) return;
+  try {
+    const response = await fetch(API + '/api/v1/custody/status');
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Custody status unavailable');
+    const operational = result.operational_integration === true;
+    const reachable = result.connected === true;
+    state.textContent = operational ? 'External access operational' : (reachable ? 'Service reachable; authorization bridge pending' : 'Not connected');
+    state.style.color = operational ? 'var(--green)' : 'var(--amber)';
+    panel.className = `workcell-provider-readiness ${operational ? 'ready' : ''}`;
+    panel.innerHTML = `
+      <div class="workcell-provider-readiness-head">
+        <span>Custody Core boundary</span>
+        <span class="workcell-package-status ${operational ? 'ready' : ''}">${operational ? 'operational' : escapeHtml(result.status || 'not connected')}</span>
+      </div>
+      <div class="workcell-review-lane-copy"><strong>${escapeHtml(result.headline || 'Custody status needs attention')}</strong></div>
+      <div class="workcell-review-lane-copy" style="margin-top:6px;">${escapeHtml(result.detail || '')}</div>
+      ${reachable ? `<div class="workcell-provider-readiness-grid" style="margin-top:8px;"><span class="workcell-provider-check ${result.github_app_configured ? 'ready' : ''}">${result.github_app_configured ? 'ready' : 'needed'} GitHub App</span><span class="workcell-provider-check ${result.secret_scanner === 'installed' ? 'ready' : ''}">${result.secret_scanner === 'installed' ? 'ready' : 'needed'} secret scanner</span><span class="workcell-provider-check ${result.database === 'connected' ? 'ready' : ''}">${result.database === 'connected' ? 'ready' : 'needed'} custody database</span></div>` : ''}
+    `;
+  } catch (error) {
+    state.textContent = 'Unavailable';
+    state.style.color = 'var(--amber)';
+    panel.innerHTML = `<div class="workcell-provider-readiness-head"><span>Custody Core boundary</span><span class="workcell-package-status">unavailable</span></div><div class="workcell-review-lane-copy">${escapeHtml(error.message || 'Custody status unavailable')}. External contributor access remains disabled.</div>`;
+  }
+}
+
+async function requestCustodyAuthorization(queueSeedId, button) {
+  if (!queueSeedId || !button) return;
+  const executorIdentity = document.getElementById('custodyExecutorIdentity')?.value?.trim();
+  const access = document.getElementById('custodyAccess')?.value || 'read';
+  const expiresValue = document.getElementById('custodyExpiresAt')?.value;
+  if (!executorIdentity || !expiresValue) {
+    button.textContent = 'Complete every field';
+    setTimeout(() => { button.textContent = 'Send to creator approval'; }, 1800);
+    return;
+  }
+  const expiresAt = new Date(expiresValue);
+  if (Number.isNaN(expiresAt.getTime()) || expiresAt.getTime() <= Date.now()) {
+    button.textContent = 'Choose a future expiration';
+    setTimeout(() => { button.textContent = 'Send to creator approval'; }, 1800);
+    return;
+  }
+  const original = button.textContent;
+  button.disabled = true;
+  button.textContent = 'Submitting governed request...';
+  try {
+    const response = await fetch(API + '/api/v1/workcells/' + encodeURIComponent(queueSeedId) + '/custody/authorize', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        executor_identity: executorIdentity,
+        access,
+        expires_at: expiresAt.toISOString()
+      })
+    });
+    const result = await response.json();
+    if (result.submission_uncertain) {
+      button.textContent = 'Check Custody before retrying; submission could not be confirmed';
+      return;
+    }
+    if (!response.ok || result.status !== 'pending_creator_approval') {
+      throw new Error(result.error || 'Custody did not record the request.');
+    }
+    button.textContent = result.recorded === false ? 'Session accepted; local record needs recovery' : 'Awaiting creator approval';
+    await Promise.allSettled([loadWorkCells(), loadCustodyIntegration()]);
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = error.message || 'Request blocked';
+    setTimeout(() => { button.textContent = original; }, 2600);
+  }
+}
+
 async function controlWorkCell(queueSeedId, action, button) {
   if (!queueSeedId || !action) return;
   const original = button?.textContent || action;
@@ -3265,6 +3826,39 @@ async function exportWorkCellActivity(queueSeedId, button) {
         button.textContent = original;
       }, 1400);
     }
+  }
+}
+
+async function refreshCustodyDecision(execution) {
+  const session = execution.custody_authorization?.authorization_id;
+  const panel = document.getElementById('workcellCustodyAccess');
+  if (!session || !panel) return;
+  const labels = {pending:'Awaiting creator approval', approved:'Creator approved', denied:'Creator denied',
+    expired:'Session expired', revoked:'Session closed · access revoked', active:'Session active',
+    provisioning:'Provisioning', awaiting_evidence:'Awaiting evidence', completed:'Session completed'};
+  let label = 'Decision unavailable';
+  let attributionText = 'Awaiting commit check';
+  try {
+    const response = await fetch(API + '/api/v1/workcells/' + encodeURIComponent(execution.queue_seed_id)
+      + '/custody/decision', {cache:'no-store'});
+    if (response.ok) {
+      const decision = await response.json();
+      const attribution = decision.attribution;
+      if (attribution?.session_id === session) {
+        const labels = {signing_pending:'Signing pending', verification_pending:'Signature verification pending',
+          submission_pending:'Signed locally · awaiting Custody submission', storage_pending:'Local storage unavailable',
+          verified:'Verified', identity_mismatch:'Attribution identity mismatch'};
+        const commits = Object.entries(attribution.commits || {});
+        attributionText = attribution.status === 'discovery_pending' ? 'Custody commit check unavailable' :
+          commits.map(([sha,status]) => sha.slice(0,8) + ' · ' + (labels[status] || 'Unknown')).join(' | ') || 'No accepted commits';
+      }
+      if (decision.session_id === session && Object.hasOwn(labels, decision.status)) label = labels[decision.status];
+    }
+  } catch { /* Keep unavailable when the runtime cannot verify the decision. */ }
+  if (panel.isConnected) {
+    panel.querySelector('.workcell-package-status').textContent = label;
+    panel.querySelector('[data-custody-decision]').textContent = label;
+    panel.querySelector('[data-custody-attribution]').textContent = attributionText;
   }
 }
 
@@ -3424,6 +4018,37 @@ function renderWorkCellDetail(payload, selectedExecution) {
         <a href="/experience.html" class="workcell-package-btn" style="text-decoration:none;">Open WorkCell in Standard Experience</a>
       </div>
     </div>
+    <div id="workcellForgeGovernance" class="workcell-provider-readiness">
+      <div class="workcell-provider-readiness-head">
+        <span>Forge Governance</span>
+        <span class="workcell-package-status">checking</span>
+      </div>
+      <div class="workcell-review-lane-copy">Checking whether the current project proof permits a human completion decision.</div>
+    </div>
+    ${(() => {
+      const custody = selectedExecution.custody_authorization || {};
+      const pending = custody.status === 'pending_creator_approval';
+      return `<div class="workcell-provider-readiness ${pending ? 'ready' : ''}" id="workcellCustodyAccess">
+        <div class="workcell-provider-readiness-head">
+          <span>External Repository Access</span>
+          <span class="workcell-package-status ${pending ? 'ready' : ''}">${escapeHtml(pending ? 'checking decision' : 'not requested')}</span>
+        </div>
+        <div class="workcell-review-lane-copy">SRT-1 derives this WorkCell's paths, current Git commit, and Forge proof. Custody records the request, but only the creator can approve and open the contributor door.</div>
+        ${pending ? `<div class="workcell-control-truth-grid" style="margin-top:9px;">
+          <div class="workcell-control-truth-item"><div class="workcell-control-truth-label">Request</div><div class="workcell-control-truth-value">${escapeHtml(custody.request_id || 'recorded')}</div></div>
+          <div class="workcell-control-truth-item"><div class="workcell-control-truth-label">Custody authorization</div><div class="workcell-control-truth-value">${escapeHtml(custody.authorization_id || 'pending')}</div></div>
+          <div class="workcell-control-truth-item"><div class="workcell-control-truth-label">Authority</div><div class="workcell-control-truth-value" data-custody-decision>Checking Custody</div></div>
+          <div class="workcell-control-truth-item"><div class="workcell-control-truth-label">Commit attribution</div><div class="workcell-control-truth-value" data-custody-attribution>Awaiting commit check</div></div>
+        </div>` : `<div class="custody-request-grid">
+          <label class="custody-request-field">Contributor identity<input id="custodyExecutorIdentity" autocomplete="off" placeholder="developer@example.com"></label>
+          <label class="custody-request-field">Access<select id="custodyAccess"><option value="read">Read</option><option value="write">Read and push</option></select></label>
+          <label class="custody-request-field">Expires<input id="custodyExpiresAt" type="datetime-local"></label>
+        </div>
+        <div class="workcell-package-buttons" style="margin-top:9px;">
+          <button type="button" class="workcell-package-btn" data-custody-authorize="${escapeHtml(selectedExecution.queue_seed_id || '')}">Send to creator approval</button>
+        </div>`}
+      </div>`;
+    })()}
     <div class="workcell-activity">
       <div class="workcell-preview-head">
         <div class="workcell-preview-title">Conversation Trace</div>
@@ -3498,13 +4123,18 @@ function renderWorkCellDetail(payload, selectedExecution) {
   detailEl.querySelectorAll('.workcell-package-btn[data-preview-queue-seed-id]').forEach(button => {
     button.addEventListener('click', () => loadWorkCellMdPreview(button.dataset.previewQueueSeedId, button));
   });
+  detailEl.querySelectorAll('.workcell-package-btn[data-custody-authorize]').forEach(button => {
+    button.addEventListener('click', () => requestCustodyAuthorization(button.dataset.custodyAuthorize, button));
+  });
   document.getElementById('workcellActivityOlder')?.addEventListener('click', event => {
     loadWorkCellActivity(selectedExecution.queue_seed_id, true, event.currentTarget);
   });
   document.getElementById('workcellActivityExport')?.addEventListener('click', event => {
     exportWorkCellActivity(selectedExecution.queue_seed_id, event.currentTarget);
   });
+  refreshCustodyDecision(selectedExecution);
   loadWorkCellMdPreview(selectedExecution.queue_seed_id);
+  loadForgeGovernance();
   loadWorkCellProposals(selectedExecution.queue_seed_id);
   loadWorkCellActivity(selectedExecution.queue_seed_id);
   loadWorkCellMessages(selectedExecution.queue_seed_id);
@@ -3620,7 +4250,19 @@ function renderWorkCells(workcellsPayload, activeSeed) {
   }
 
   const workcellById = Object.fromEntries(workcells.map(wc => [wc.workcell_id, wc]));
-  listEl.innerHTML = executions.map(ex => {
+  const viewFilter = document.getElementById('workcellViewFilter')?.value || 'active';
+  const activeIds = new Set(activeExecutions.map(ex => ex.workcell_execution_id));
+  const visibleExecutions = viewFilter === 'history'
+    ? executions.filter(ex => !activeIds.has(ex.workcell_execution_id)).slice(0, 20)
+    : [...activeExecutions, ...executions.filter(ex => !activeIds.has(ex.workcell_execution_id))]
+        .filter((ex, index, all) => all.findIndex(item => item.workcell_execution_id === ex.workcell_execution_id) === index)
+        .slice(0, 8);
+  const listSummary = document.getElementById('workcellListSummary');
+  if (listSummary) listSummary.textContent = viewFilter === 'history'
+    ? `Showing ${visibleExecutions.length} recent completed or stopped environments`
+    : `Showing ${visibleExecutions.length} active and recent environments`;
+
+  listEl.innerHTML = visibleExecutions.map(ex => {
     const wc = workcellById[ex.workcell_id] || {};
     const paths = (wc.owned_paths || []).slice(0, 4);
     const filecell = wc.filecell_summary || {};
@@ -3641,15 +4283,18 @@ function renderWorkCells(workcellsPayload, activeSeed) {
     return `
       <div role="button" tabindex="0" class="workcell-card ${status === 'ready' || status === 'running' ? 'active' : ''} ${selectedClass}" data-workcell-execution-id="${escapeHtml(ex.workcell_execution_id || '')}">
         <div style="min-width:0;">
+          <div class="workcell-card-kicker">${activeIds.has(ex.workcell_execution_id) ? 'Active work' : 'Recent work'} · ${escapeHtml(status)}</div>
           <div class="workcell-name">${escapeHtml(wc.name || ex.workcell_id || 'Repository WorkCell')}</div>
           <div class="workcell-objective">${escapeHtml(ex.objective || wc.purpose || 'No active objective')}</div>
           <div class="workcell-meta">
-            ${chips.map(chip => `<span class="workcell-chip">${escapeHtml(chip)}</span>`).join('')}
-          </div>
-          <div class="workcell-meta">
-            <span class="workcell-chip">${escapeHtml(packagePath)}</span>
             ${paths.map(path => `<span class="workcell-chip">${escapeHtml(path)}</span>`).join('')}
           </div>
+          <details class="workcell-technical" onclick="event.stopPropagation()">
+            <summary>Open technical details</summary>
+            <div class="workcell-meta">
+              ${chips.map(chip => `<span class="workcell-chip">${escapeHtml(chip)}</span>`).join('')}
+              <span class="workcell-chip">${escapeHtml(packagePath)}</span>
+            </div>
           <div class="workcell-filecell">
             <div class="workcell-filecell-title">Attached FileCell</div>
             <div class="workcell-filecell-grid">
@@ -3686,7 +4331,7 @@ function renderWorkCells(workcellsPayload, activeSeed) {
                 <div class="workcell-filecell-value">${escapeHtml(filecell.filecell_id || 'unknown')}</div>
               </div>
             </div>
-          </div>
+          </div></details>
         </div>
         <div class="workcell-status">${escapeHtml(status)}</div>
       </div>
@@ -3741,6 +4386,12 @@ async function loadStatus() {
       const unusedCount = ci.unused_functions || 0;
       statRefSub.textContent = `${overlaps} overlap${overlaps!==1?'s':''} · ${unusedCount} unused functions`;
     }
+    const reflectionBlocking = document.getElementById('reflectionBlockingCount');
+    const reflectionReview = document.getElementById('reflectionReviewCount');
+    const reflectionInfo = document.getElementById('reflectionInfoCount');
+    if (reflectionBlocking) reflectionBlocking.textContent = activeBlocks ? `${activeBlocks} blocking` : 'No blockers';
+    if (reflectionReview) reflectionReview.textContent = `${violations + overlaps} observations`;
+    if (reflectionInfo) reflectionInfo.textContent = `${ci.unused_functions || 0} observations`;
 
     const badge = document.getElementById('seedFarmBadge');
     if (badge) {
@@ -4470,6 +5121,10 @@ async function loadAssistantAdapters() {
     if (status) status.textContent = adapters.length
       ? 'Configured adapters will receive bounded WorkCell execution requests.'
       : 'No assistant adapter selected. File/context bridge behavior still remains available.';
+    const assistantConnectionState = document.getElementById('assistantConnectionState');
+    if (assistantConnectionState) assistantConnectionState.textContent = adapters.length
+      ? `${adapters.length} adapter${adapters.length === 1 ? '' : 's'} configured`
+      : 'Not configured';
     const slackEndpoint = document.getElementById('slackSeedEndpoint');
     if (slackEndpoint) slackEndpoint.textContent = window.location.origin + (data.slack_seed_endpoint || '/api/v1/slack/seed');
   } catch(e) {
@@ -4478,6 +5133,8 @@ async function loadAssistantAdapters() {
       badge.className = 'panel-badge warn';
     }
     if (status) status.textContent = 'Could not load adapter configuration from the engine.';
+    const assistantConnectionState = document.getElementById('assistantConnectionState');
+    if (assistantConnectionState) assistantConnectionState.textContent = 'Unavailable';
   }
 }
 
@@ -5182,12 +5839,25 @@ async function loadSeedQueue() {
 
     if (seeds.length === 0 && !active) {
       badge.textContent = 'EMPTY';
+      const activeSummary = document.getElementById('seedActiveSummary');
+      const waitingSummary = document.getElementById('seedWaitingSummary');
+      const completedSummary = document.getElementById('seedCompletedSummary');
+      if (activeSummary) activeSummary.textContent = 'No active seed';
+      if (waitingSummary) waitingSummary.textContent = '0 waiting';
+      if (completedSummary) completedSummary.textContent = '0 completed';
       list.innerHTML = '<div style="padding:20px;text-align:center;color:var(--text4);font-size:13px;">No seeds in queue. Plant a seed above to get started.</div>';
       return;
     }
 
     const total = seeds.length + (active ? 1 : 0);
     const completed = seeds.filter(s => s.status === 'COMPLETE' || s.status === 'completed').length;
+    const waiting = seeds.filter(s => !['COMPLETE', 'completed'].includes(s.status)).length;
+    const activeSummary = document.getElementById('seedActiveSummary');
+    const waitingSummary = document.getElementById('seedWaitingSummary');
+    const completedSummary = document.getElementById('seedCompletedSummary');
+    if (activeSummary) activeSummary.textContent = active ? (active.intent || active.task || active.id || 'Active work') : 'No active seed';
+    if (waitingSummary) waitingSummary.textContent = `${waiting} waiting`;
+    if (completedSummary) completedSummary.textContent = `${completed} completed`;
     badge.textContent = `${completed}/${total} COMPLETE`;
     badge.style.color = completed === total ? 'var(--green)' : 'var(--cyan)';
     badge.style.borderColor = completed === total ? 'var(--green-border)' : 'var(--cyan-border)';
@@ -5285,6 +5955,8 @@ function updateBlueprintPreview() {
 // DASHBOARD TAB SYSTEM — switches between Overview/Intelligence/Seeds/Settings
 // ============================================================
 function switchDashTab(tabId, btn) {
+  const route = resolveDashboardRoute(tabId);
+  tabId = route.tab;
   // Switch pane visibility
   document.querySelectorAll('.dash-pane').forEach(p => p.classList.remove('active'));
   const pane = document.getElementById('pane-' + tabId);
@@ -5298,14 +5970,33 @@ function switchDashTab(tabId, btn) {
   if (idx >= 0 && headerTabs[idx]) headerTabs[idx].classList.add('active');
 
   // Sync sidebar nav-item active states
-  document.querySelectorAll('.sidebar-nav .nav-item[onclick*="switchDashTab"]').forEach(item => {
-    const oc = item.getAttribute('onclick') || '';
-    if (oc.includes("'" + tabId + "'")) {
+  document.querySelectorAll('.sidebar-nav .nav-item[data-dashboard-route]').forEach(item => {
+    if (item.dataset.dashboardRoute === route.publicRoute) {
       item.classList.add('active');
     } else {
       item.classList.remove('active');
     }
   });
+  if (window.history && window.history.replaceState) {
+    window.history.replaceState(null, '', '#' + route.publicRoute);
+  }
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function resolveDashboardRoute(route) {
+  const routes = {
+    overview: { tab: 'overview', publicRoute: 'overview' },
+    work: { tab: 'workcells', publicRoute: 'work' },
+    workcells: { tab: 'workcells', publicRoute: 'work' },
+    reviews: { tab: 'reflection', publicRoute: 'reviews' },
+    reflection: { tab: 'reflection', publicRoute: 'reviews' },
+    intelligence: { tab: 'intelligence', publicRoute: 'intelligence' },
+    seeds: { tab: 'seeds', publicRoute: 'work' },
+    integrations: { tab: 'connections', publicRoute: 'integrations' },
+    connections: { tab: 'connections', publicRoute: 'integrations' },
+    settings: { tab: 'settings', publicRoute: 'settings' }
+  };
+  return routes[route] || routes.overview;
 }
 
 // ============================================================
@@ -5375,63 +6066,158 @@ function buildLangCoverage(coverage) {
 // ============================================================
 // PANEL MOVER — on load, move existing panels into correct tabs
 // ============================================================
+function showIntelligenceTool(toolId, button) {
+  document.querySelectorAll('.intelligence-tool-surface').forEach(surface => surface.classList.remove('active'));
+  document.querySelectorAll('.intelligence-tool-buttons button').forEach(item => item.classList.remove('active'));
+  const target = document.getElementById(toolId);
+  if (target) target.classList.add('active');
+  if (button) button.classList.add('active');
+  if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function showReflectionTool(toolId, button) {
+  document.querySelectorAll('.reflection-tool-surface').forEach(surface => surface.classList.remove('active'));
+  document.querySelectorAll('.reflection-tool-buttons button').forEach(item => item.classList.remove('active'));
+  const target = document.getElementById(toolId);
+  if (target) target.classList.add('active');
+  if (button) button.classList.add('active');
+  if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function showSeedTool(toolId, button) {
+  document.querySelectorAll('.seed-tool-surface').forEach(surface => surface.classList.remove('active'));
+  document.querySelectorAll('.seed-tool-buttons button').forEach(item => item.classList.remove('active'));
+  const target = document.getElementById(toolId);
+  if (target) target.classList.add('active');
+  if (button) button.classList.add('active');
+  if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function showConnectionTool(toolId, button) {
+  document.querySelectorAll('.connection-tool-surface').forEach(surface => surface.classList.remove('active'));
+  document.querySelectorAll('.connection-tool-buttons button').forEach(item => item.classList.remove('active'));
+  const target = document.getElementById(toolId);
+  if (target) target.classList.add('active');
+  if (button) button.classList.add('active');
+  if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function showSettingsTool(toolId, button) {
+  document.querySelectorAll('.settings-tool-surface').forEach(surface => surface.classList.remove('active'));
+  document.querySelectorAll('.settings-domain-grid button').forEach(item => item.classList.remove('active'));
+  const target = document.getElementById(toolId);
+  if (target) target.classList.add('active');
+  if (button) button.classList.add('active');
+  if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function organizePanels() {
   const overviewPane = document.getElementById('pane-overview');
   const workcellPane = document.getElementById('pane-workcells');
   const intPane = document.getElementById('pane-intelligence');
+  const intelligenceToolStage = document.getElementById('intelligenceToolStage');
   const reflectionPane = document.getElementById('pane-reflection');
+  const reflectionToolStage = document.getElementById('reflectionToolStage');
   const seedPane = document.getElementById('pane-seeds');
+  const seedToolStage = document.getElementById('seedToolStage');
+  const seedPlanStage = document.getElementById('seed-plan-stage');
   const connectionsPane = document.getElementById('pane-connections');
+  const connectionToolStage = document.getElementById('connectionToolStage');
   const settingsPane = document.getElementById('pane-settings');
+  const settingsToolStage = document.getElementById('settingsToolStage');
 
-  // Overview stays as the first-glance cockpit: repository, stats, and map.
+  // Overview is finite and mission-led. Technical inventory belongs in its named workspace.
+  const missionOverview = document.getElementById('missionOverview');
   const repoManager = document.getElementById('repositoryManager');
   const statsRow = document.querySelector('.stats-row');
   const codebaseMap = document.getElementById('codebase-map');
   const seedFarm = document.getElementById('seed-farm');
   const systemVerification = document.getElementById('manage-verify');
   if (overviewPane) {
-    [repoManager, statsRow, codebaseMap].filter(Boolean).reverse().forEach(el => overviewPane.insertBefore(el, overviewPane.firstChild));
-    if (systemVerification) overviewPane.appendChild(systemVerification);
+    overviewPane.insertBefore(missionOverview, overviewPane.firstChild);
+  }
+  if (repoManager && settingsToolStage) {
+    repoManager.classList.add('settings-tool-surface');
+    settingsToolStage.appendChild(repoManager);
+  }
+  if (statsRow && intelligenceToolStage) {
+    statsRow.classList.add('intelligence-tool-surface');
+    intelligenceToolStage.appendChild(statsRow);
+  }
+  if (codebaseMap && intelligenceToolStage) {
+    codebaseMap.classList.add('intelligence-tool-surface');
+    intelligenceToolStage.appendChild(codebaseMap);
+  }
+  if (systemVerification && reflectionToolStage) {
+    systemVerification.classList.add('reflection-tool-surface');
+    reflectionToolStage.appendChild(systemVerification);
   }
 
   // Reflection Guardrails are diagnostic/reflection authority, not overview or repo map.
-  if (seedFarm && reflectionPane) {
+  if (seedFarm && reflectionToolStage) {
     seedFarm.style.gridTemplateColumns = '1fr';
-    reflectionPane.appendChild(seedFarm);
+    seedFarm.classList.add('reflection-tool-surface');
+    reflectionToolStage.appendChild(seedFarm);
   }
 
   // Move WorkCell and authority cockpit panels into the WorkCells tab.
   const authoritySurface = document.getElementById('authority-surface');
   if (authoritySurface && workcellPane) workcellPane.appendChild(authoritySurface);
 
+  // Configuration domains remain distinct and hidden until the owner selects one.
+  const manageLicense = document.getElementById('manage-license');
+  const manageDownloads = document.getElementById('manage-downloads');
+  const seedSignatureSettings = document.getElementById('seed-signature-settings');
+  [manageLicense, manageDownloads, seedSignatureSettings].filter(Boolean).forEach(surface => {
+    if (!settingsToolStage) return;
+    surface.classList.add('settings-tool-surface');
+    settingsToolStage.appendChild(surface);
+  });
+
   // Move Repo Explorer into Intelligence tab (after language coverage)
   const repoExplorer = document.getElementById('repoExplorer');
-  if (repoExplorer && intPane) intPane.appendChild(repoExplorer);
+  if (repoExplorer && intelligenceToolStage) {
+    repoExplorer.classList.add('intelligence-tool-surface');
+    intelligenceToolStage.appendChild(repoExplorer);
+  }
   const activity = document.getElementById('analytics-activity');
-  if (activity && intPane) intPane.appendChild(activity);
+  if (activity && intelligenceToolStage) {
+    activity.classList.add('intelligence-tool-surface');
+    intelligenceToolStage.appendChild(activity);
+  }
 
   // Move Seed panels into Seeds tab
   const seedInput = document.getElementById('seed-input');
   const blueprintPreview = document.getElementById('blueprint-preview');
   const fixQueue = document.getElementById('fix-queue');
   const seedQueue = document.getElementById('seed-queue');
-  if (seedInput && seedPane) seedPane.appendChild(seedInput);
-  if (blueprintPreview && seedPane) seedPane.appendChild(blueprintPreview);
-  if (fixQueue && seedPane) seedPane.appendChild(fixQueue);
-  if (seedQueue && seedPane) seedPane.appendChild(seedQueue);
+  if (seedInput && seedPlanStage) seedPlanStage.appendChild(seedInput);
+  if (blueprintPreview && seedPlanStage) seedPlanStage.appendChild(blueprintPreview);
+  if (fixQueue && seedToolStage) {
+    fixQueue.classList.add('seed-tool-surface');
+    seedToolStage.appendChild(fixQueue);
+  }
+  if (seedQueue && seedToolStage) {
+    seedQueue.classList.add('seed-tool-surface');
+    seedToolStage.appendChild(seedQueue);
+  }
 
   // Move assistant and communication surfaces into Connections tab.
   const aiConn = document.getElementById('ai-connection');
   const adapters = document.getElementById('assistant-adapters');
   const slackSeed = document.getElementById('slack-seed-surface');
-  if (aiConn && connectionsPane) connectionsPane.appendChild(aiConn);
-  if (adapters && connectionsPane) connectionsPane.appendChild(adapters);
-  if (slackSeed && connectionsPane) connectionsPane.appendChild(slackSeed);
+  [aiConn, adapters, slackSeed].filter(Boolean).forEach(surface => {
+    if (!connectionToolStage) return;
+    surface.classList.add('connection-tool-surface');
+    connectionToolStage.appendChild(surface);
+  });
 
-  // Move API Keys into Settings (after license/downloads)
+  // Session credentials belong to Connections; they remain tab-memory-only.
   const apiKeys = document.getElementById('api-keys');
-  if (apiKeys && settingsPane) settingsPane.appendChild(apiKeys);
+  if (apiKeys && connectionToolStage) {
+    apiKeys.classList.add('connection-tool-surface');
+    connectionToolStage.appendChild(apiKeys);
+  }
 }
 
 // Data loading is deferred to after organizePanels() — see script block below.
@@ -5449,16 +6235,21 @@ organizePanels();
 resolveDashboardHash();
 // Then start loading data from engine
 loadDashboardSummary();
+loadForgeGovernance();
+loadCustodyIntegration();
 loadStatus();
 loadWorkCells();
 loadSeedQueue();
 loadSavedKeys();
 loadAssistantAdapters();
+loadBillingStatus();
 setNeuralMapState('Loading repo intelligence...', 'muted');
 setSynopsisState('Loading Project Synopsis...', 'Project Synopsis will load after the dashboard shell is ready.');
 setTimeout(() => loadManifest({ renderExplorer: false }), 350);
 // Refresh every 30 seconds
 setInterval(loadDashboardSummary, 30000);
+setInterval(loadForgeGovernance, 30000);
+setInterval(loadCustodyIntegration, 30000);
 setInterval(loadStatus, 30000);
 setInterval(loadWorkCells, 30000);
 setInterval(loadSeedQueue, 30000);

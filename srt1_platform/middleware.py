@@ -58,7 +58,9 @@ import sys
 import json
 import time
 import hashlib
+import hmac
 import logging
+import secrets
 import threading
 import argparse
 import ssl
@@ -68,7 +70,8 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 from socketserver import ThreadingMixIn
 from datetime import datetime
 from typing import Dict, List, Any, Optional, Set
-from urllib.parse import urlparse, parse_qs
+from pathlib import Path
+from urllib.parse import urlparse, parse_qs, unquote
 
 # ---- Import Core SCIA IP ----
 try:
@@ -213,6 +216,7 @@ class SCIALiveEngine:
         self.srt_tool = SRT(reflection_interval=self.reflection_interval)
 
         applied_template = None
+        planted_seed = None
         try:
             from srt1_pro.seed_templates import get_registry
             registry = get_registry()
@@ -222,7 +226,7 @@ class SCIALiveEngine:
 
             if template_id:
                 try:
-                    registry.plant_from_template(
+                    planted_seed = registry.plant_from_template(
                         template_id=template_id,
                         task=task,
                         srt_tool=self.srt_tool,
@@ -232,14 +236,14 @@ class SCIALiveEngine:
                     pass  # Fall through to auto-detect
 
             if not applied_template:
-                seed, detected_id = registry.plant_auto(
+                planted_seed, detected_id = registry.plant_auto(
                     task=task,
                     srt_tool=self.srt_tool,
                 )
                 applied_template = detected_id
         except ImportError:
             # srt1_pro not available — plant plain seed
-            self.srt_tool.plant_seed(
+            planted_seed = self.srt_tool.plant_seed(
                 task=task,
                 domain="code_development",
                 keywords=self._extract_task_keywords(task),
@@ -250,9 +254,9 @@ class SCIALiveEngine:
                 },
             )
 
-        self.task_seed_id = (
-            self.srt_tool._seeds[-1].seed_id if self.srt_tool._seeds else None
-        )
+        if planted_seed is None:
+            planted_seed = self.srt_tool.get_active_seed()
+        self.task_seed_id = getattr(planted_seed, "seed_id", None)
 
         logger.info(f"Task seed planted: {task}" +
                      (f" (template: {applied_template})" if applied_template else ""))
@@ -642,6 +646,10 @@ class SRT1RequestHandler(BaseHTTPRequestHandler):
     """HTTP handler for the live middleware API."""
 
     engine: SCIALiveEngine  # Set by the server
+    auth_token: str = ""
+    allowed_origins: Set[str] = set()
+    pwa_directory: Optional[str] = None
+    max_body_bytes = 1024 * 1024
 
     def log_message(self, fmt, *args):
         """Suppress default HTTP logs — we use our own logger."""
@@ -653,13 +661,45 @@ class SRT1RequestHandler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self._send_cors_origin()
         self.end_headers()
         self.wfile.write(body)
 
+    def _send_cors_origin(self) -> None:
+        """Return CORS permission only to an explicitly trusted origin."""
+        origin = self.headers.get("Origin")
+        if origin and origin in self.allowed_origins:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+
+    def _origin_allowed(self) -> bool:
+        origin = self.headers.get("Origin")
+        return not origin or origin in self.allowed_origins
+
+    def _authorized(self) -> bool:
+        supplied = self.headers.get("Authorization", "")
+        expected = f"Bearer {self.auth_token}"
+        return bool(self.auth_token) and hmac.compare_digest(supplied, expected)
+
+    def _require_api_access(self) -> bool:
+        if not self._origin_allowed():
+            self._send_json({"error": "Origin is not allowed"}, 403)
+            return False
+        if not self._authorized():
+            self._send_json({"error": "Bearer session authorization required"}, 401)
+            return False
+        return True
+
     def _read_body(self) -> Dict:
         """Read and parse JSON request body."""
-        length = int(self.headers.get("Content-Length", 0))
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+        except (TypeError, ValueError):
+            return {}
+        if length < 0 or length > self.max_body_bytes:
+            return {}
         if length == 0:
             return {}
         raw = self.rfile.read(length)
@@ -670,17 +710,27 @@ class SRT1RequestHandler(BaseHTTPRequestHandler):
 
     def do_OPTIONS(self):
         """Handle CORS preflight."""
-        self.send_response(200)
-        self.send_header("Access-Control-Allow-Origin", "*")
+        if not self._origin_allowed():
+            self._send_json({"error": "Origin is not allowed"}, 403)
+            return
+        self.send_response(204)
+        self._send_cors_origin()
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+        self.send_header("Access-Control-Max-Age", "600")
         self.end_headers()
 
     def do_GET(self):
         """Handle GET requests."""
         path = urlparse(self.path).path
 
-        if path == "/status":
+        if path == "/health":
+            self._send_json({"status": "healthy", "middleware": "SRT-1 v2.0"})
+
+        elif path in {"/status", "/context", "/context/relevant", "/manifest"} and not self._require_api_access():
+            return
+
+        elif path == "/status":
             self._send_json(self.engine.get_status())
 
         elif path == "/context":
@@ -696,22 +746,27 @@ class SRT1RequestHandler(BaseHTTPRequestHandler):
         elif path == "/manifest":
             self._send_json(self.engine.manifest)
 
-        elif path == "/health":
-            self._send_json({"status": "healthy", "middleware": "SRT-1 v2.0"})
-
         else:
             # Attempt to serve static files from developer-pwa
-            pwa_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "developer-pwa")
-            if not os.path.exists(pwa_dir):
-                pwa_dir = os.path.join(os.getcwd(), "developer-pwa")
-                
-            clean_path = path.lstrip('/')
+            configured = self.pwa_directory
+            pwa_dir = Path(configured).resolve() if configured else (
+                Path(__file__).resolve().parent.parent / "developer-pwa"
+            ).resolve()
+            if not pwa_dir.exists() and not configured:
+                pwa_dir = (Path.cwd() / "developer-pwa").resolve()
+
+            clean_path = unquote(path).lstrip('/')
             if not clean_path:
                 clean_path = "index.html"
-                
-            file_path = os.path.join(pwa_dir, clean_path)
-            
-            if os.path.exists(file_path) and os.path.isfile(file_path):
+
+            file_path = (pwa_dir / clean_path).resolve()
+            try:
+                file_path.relative_to(pwa_dir)
+                contained = True
+            except ValueError:
+                contained = False
+
+            if contained and file_path.is_file():
                 try:
                     with open(file_path, "rb") as f:
                         content = f.read()
@@ -728,6 +783,7 @@ class SRT1RequestHandler(BaseHTTPRequestHandler):
                     elif file_path.endswith(".png"):
                         self.send_header("Content-Type", "image/png")
                     self.send_header("Content-Length", str(len(content)))
+                    self.send_header("X-Content-Type-Options", "nosniff")
                     self.end_headers()
                     self.wfile.write(content)
                     return
@@ -749,6 +805,8 @@ class SRT1RequestHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         """Handle POST requests."""
         path = urlparse(self.path).path
+        if not self._require_api_access():
+            return
         body = self._read_body()
 
         if path == "/task":
@@ -798,6 +856,8 @@ def main():
     parser.add_argument("--port", type=int, default=7483, help="Port (default: 7483)")
     parser.add_argument("--interval", type=int, default=3, help="Reflection interval (default: 3)")
     parser.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1)")
+    parser.add_argument("--token", default=None,
+                        help="Bearer session token (prefer SRT1_MIDDLEWARE_TOKEN to avoid command history)")
     parser.add_argument("--tls-cert", dest="tls_cert", default=None,
                         help="Path to TLS certificate file (.pem). If omitted with --tls, a self-signed cert is auto-generated.")
     parser.add_argument("--tls-key", dest="tls_key", default=None,
@@ -862,6 +922,7 @@ def main():
 
     # Start HTTP(S) server
     SRT1RequestHandler.engine = engine
+    SRT1RequestHandler.auth_token = args.token or os.environ.get("SRT1_MIDDLEWARE_TOKEN") or secrets.token_urlsafe(32)
 
     class ThreadedHTTPServer(ThreadingMixIn, HTTPServer):
         daemon_threads = True
@@ -877,8 +938,16 @@ def main():
     else:
         scheme = "http"
 
+    SRT1RequestHandler.allowed_origins = {
+        f"{scheme}://{args.host}:{args.port}",
+        f"{scheme}://127.0.0.1:{args.port}",
+        f"{scheme}://localhost:{args.port}",
+    }
+
     print()
     print(f"  Listening on {scheme}://{args.host}:{args.port}")
+    print(f"  Session Authorization: Bearer {SRT1RequestHandler.auth_token}")
+    print("  Keep this ephemeral token private; set SRT1_MIDDLEWARE_TOKEN to supply your own.")
     if use_tls and _tmp_cert_dir:
         print(f"  TLS: self-signed certificate (auto-generated in {_tmp_cert_dir})")
     elif use_tls:

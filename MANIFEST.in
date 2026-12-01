@@ -1,5 +1,6 @@
 include LICENSE
 include pyproject.toml
+include srt1_platform/SRT1_PLATFORM_CANONICAL.json
 recursive-include srt1_platform/pwa *.html *.js *.css *.json
 recursive-include srt1_platform/mobile *.html
 exclude srt1_platform/pwa/preview2.html

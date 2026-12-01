@@ -1,4 +1,6 @@
+import hashlib
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -6,6 +8,33 @@ from unittest.mock import Mock, patch
 
 from srt1_code_indexer import engine as engine_module
 from srt1_platform.workcell import WorkCellRegistry
+
+
+def _write_current_passing_forge_gate(repo):
+    root = Path(repo)
+    state = {"name": "test", "capabilities": {}, "holds": []}
+    (root / "forge.json").write_text(json.dumps(state), encoding="utf-8")
+    tree = hashlib.sha256()
+    tree.update(b"walk")
+    skipped_dirs = {".git", ".forge", "sources", "node_modules", "__pycache__", ".pytest_cache", ".mypy_cache", ".venv", "venv", ".tox", "target"}
+    skipped_files = {"forge.json", "forge.log.jsonl", "REPORT.md", "PROVENANCE.md"}
+    for dirpath, dirs, files in os.walk(root):
+        dirs[:] = sorted(item for item in dirs if item not in skipped_dirs)
+        for name in sorted(files):
+            if name in skipped_files or name.endswith((".tmp", ".pyc")):
+                continue
+            path = Path(dirpath) / name
+            tree.update(str(path.relative_to(root)).encode())
+            tree.update(hashlib.sha256(path.read_bytes()).digest())
+    gate_dir = root / ".forge"
+    gate_dir.mkdir(exist_ok=True)
+    gate = {
+        "result": "pass",
+        "state_sha": hashlib.sha256(json.dumps(state, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+        "tree_sha": tree.hexdigest(),
+        "hard": [],
+    }
+    (gate_dir / "last-gate.json").write_text(json.dumps(gate), encoding="utf-8")
 
 
 class WorkCellRuntimeTests(unittest.TestCase):
@@ -535,8 +564,12 @@ class WorkCellRuntimeTests(unittest.TestCase):
             any(event["event_type"] == "verification.completed" for event in current["activity_events"])
         )
 
-    def test_human_completion_decision_records_review_timeline(self):
+    def test_human_completion_decision_requires_current_forge_gate(self):
         with tempfile.TemporaryDirectory() as repo:
+            (Path(repo) / "forge.json").write_text(
+                json.dumps({"name": "test", "capabilities": {}, "holds": []}),
+                encoding="utf-8",
+            )
             registry = WorkCellRegistry(repo_path=repo)
             registry.activate_execution(
                 queue_seed_id="seed_human_decision",
@@ -553,6 +586,12 @@ class WorkCellRuntimeTests(unittest.TestCase):
                     "verdict": "VERIFIED",
                 },
             )
+            registry.sponsor_execution(
+                "seed_human_decision",
+                sponsor_id="dashboard_human",
+                sponsor_role="human",
+                reason="Human sponsor controls the completion decision.",
+            )
 
             result = registry.control_execution(
                 "seed_human_decision",
@@ -561,15 +600,80 @@ class WorkCellRuntimeTests(unittest.TestCase):
             )
             current = registry.get_execution_for_seed("seed_human_decision")
 
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(result["forge_gate"]["reason"], "no_gate_record")
+        self.assertEqual(current["status"], "awaiting_review")
+
+    def test_current_passing_forge_gate_allows_human_completion(self):
+        with tempfile.TemporaryDirectory() as repo:
+            registry = WorkCellRegistry(repo_path=repo)
+            registry.activate_execution(
+                queue_seed_id="seed_forge_complete",
+                objective="Approve Forge-governed work",
+                manifest={"file_manifest": [{"file_path": "app.py"}]},
+            )
+            registry.record_verification(
+                "seed_forge_complete",
+                verified=True,
+                details={
+                    "source": "post_execution_verifier",
+                    "evidence_id": "verify_forge",
+                    "verdict": "VERIFIED",
+                },
+            )
+            registry.sponsor_execution(
+                "seed_forge_complete",
+                sponsor_id="founder",
+                sponsor_role="human",
+                reason="Founder sponsors the source-changing completion decision.",
+            )
+            _write_current_passing_forge_gate(repo)
+
+            result = registry.control_execution("seed_forge_complete", "approve", actor="founder")
+            current = registry.get_execution_for_seed("seed_forge_complete")
+
         self.assertEqual(result["status"], "completed")
         self.assertEqual(current["status"], "completed")
-        decision_event = [
-            event for event in current["activity_events"]
-            if event["event_type"] == "execution.approve"
-        ][-1]
-        self.assertEqual(decision_event["message"], "Human accepted verified WorkCell completion.")
-        self.assertEqual(decision_event["metadata"]["human_decision"], "approve")
-        self.assertEqual(decision_event["metadata"]["verification_state"], "verified")
+        self.assertTrue(result["event"]["metadata"]["forge_gate"]["current"])
+
+    def test_source_mutation_requires_human_sponsorship_and_human_disposition(self):
+        with tempfile.TemporaryDirectory() as repo:
+            registry = WorkCellRegistry(repo_path=repo)
+            registry.activate_execution(
+                queue_seed_id="seed_sponsorship",
+                objective="Change app.py",
+                manifest={"file_manifest": [{"file_path": "app.py"}]},
+            )
+
+            unsponsored = registry.validate_execution_writes("seed_sponsorship", ["app.py"])
+            agent_sponsor = registry.sponsor_execution(
+                "seed_sponsorship",
+                sponsor_id="agent_1",
+                sponsor_role="agent",
+                reason="Agent attempted self-sponsorship.",
+            )
+            sponsored = registry.sponsor_execution(
+                "seed_sponsorship",
+                sponsor_id="owner_1",
+                sponsor_role="human",
+                reason="Owner authorizes bounded source work.",
+            )
+            allowed = registry.validate_execution_writes("seed_sponsorship", ["app.py"])
+            agent_hold = registry.control_execution(
+                "seed_sponsorship", "hold", actor="agent_1", reason="Agent tried to hold work."
+            )
+            human_hold = registry.control_execution(
+                "seed_sponsorship", "hold", actor="owner_1", reason="Owner needs review."
+            )
+
+        self.assertEqual(unsponsored["status"], "blocked")
+        self.assertEqual(unsponsored["sponsorship"]["reason"], "human_sponsorship_required")
+        self.assertEqual(agent_sponsor["status"], "blocked")
+        self.assertEqual(sponsored["status"], "sponsored")
+        self.assertTrue(allowed["allowed"])
+        self.assertEqual(agent_hold["status"], "blocked")
+        self.assertEqual(human_hold["status"], "held")
+        self.assertEqual(human_hold["event"]["metadata"]["human_decision"], "hold")
 
     def test_old_workcell_registry_without_activity_events_still_loads(self):
         with tempfile.TemporaryDirectory() as repo:
@@ -682,6 +786,12 @@ class WorkCellRuntimeTests(unittest.TestCase):
                     ],
                 },
             )
+            registry.sponsor_execution(
+                "seed_write_guard",
+                sponsor_id="owner",
+                sponsor_role="human",
+                reason="Owner sponsors this bounded write-guard test.",
+            )
 
             allowed = registry.validate_execution_writes(
                 "seed_write_guard",
@@ -707,6 +817,90 @@ class WorkCellRuntimeTests(unittest.TestCase):
         self.assertTrue(
             any(event["event_type"] == "boundary.write_blocked" for event in current["activity_events"])
         )
+
+    def test_human_can_authorize_explicit_multi_path_workcell_scope(self):
+        with tempfile.TemporaryDirectory() as repo:
+            root = Path(repo)
+            (root / "src").mkdir()
+            (root / "tests").mkdir()
+            (root / "docs").mkdir()
+            (root / "src" / "app.py").write_text("VALUE = 1\n", encoding="utf-8")
+            (root / "tests" / "test_app.py").write_text("# pending\n", encoding="utf-8")
+            (root / "docs" / "private.md").write_text("protected\n", encoding="utf-8")
+
+            registry = WorkCellRegistry(repo_path=repo)
+            registry.activate_execution(
+                queue_seed_id="seed_multi_scope",
+                objective="Update src/app.py",
+                manifest={
+                    "integrity": {"manifest_hash": "manifest_multi"},
+                    "file_manifest": [
+                        {"file_path": "src/app.py"},
+                        {"file_path": "tests/test_app.py"},
+                        {"file_path": "docs/private.md"},
+                    ],
+                },
+            )
+
+            expanded = registry.authorize_execution_scope(
+                "seed_multi_scope",
+                ["src/app.py", "tests/test_app.py"],
+                authorized_by="founder",
+                reason="Implementation and its bound red-first test form one objective.",
+            )
+            allowed = registry.validate_execution_writes(
+                "seed_multi_scope",
+                ["src/app.py", "tests/test_app.py"],
+            )
+            blocked = registry.validate_execution_writes(
+                "seed_multi_scope",
+                ["docs/private.md"],
+            )
+            current = registry.get_execution_for_seed("seed_multi_scope")
+            workspace = json.loads(
+                Path(current["workspace"]["workspace_manifest_path"]).read_text(encoding="utf-8")
+            )
+            workcell_md = Path(current["package_path"], "workcell.md").read_text(encoding="utf-8")
+
+        self.assertEqual(expanded["status"], "authorized")
+        self.assertEqual(expanded["allowed_paths"], ["src/app.py", "tests/test_app.py"])
+        self.assertTrue(allowed["allowed"])
+        self.assertFalse(blocked["allowed"])
+        self.assertEqual(workspace["allowed_paths"], ["src/app.py", "tests/test_app.py"])
+        self.assertIn("tests/test_app.py", workcell_md)
+        event = next(
+            item for item in current["activity_events"]
+            if item["event_type"] == "scope.authorized"
+        )
+        self.assertEqual(event["actor"], "founder")
+        self.assertEqual(event["metadata"]["reason"], "Implementation and its bound red-first test form one objective.")
+        self.assertEqual(event["metadata"]["allowed_paths"], ["src/app.py", "tests/test_app.py"])
+
+    def test_multi_path_scope_authorization_fails_closed_without_owner_evidence(self):
+        with tempfile.TemporaryDirectory() as repo:
+            root = Path(repo)
+            (root / "app.py").write_text("VALUE = 1\n", encoding="utf-8")
+            registry = WorkCellRegistry(repo_path=repo)
+            registry.activate_execution(
+                queue_seed_id="seed_scope_auth",
+                objective="Update app.py",
+                manifest={"file_manifest": [{"file_path": "app.py"}]},
+            )
+
+            missing_owner = registry.authorize_execution_scope(
+                "seed_scope_auth", ["app.py"], authorized_by="", reason="Needed",
+            )
+            missing_reason = registry.authorize_execution_scope(
+                "seed_scope_auth", ["app.py"], authorized_by="founder", reason="",
+            )
+            restricted = registry.authorize_execution_scope(
+                "seed_scope_auth", [".srt1/seeds/seed_queue.json"],
+                authorized_by="founder", reason="Try protected state",
+            )
+
+        self.assertEqual(missing_owner["status"], "blocked")
+        self.assertEqual(missing_reason["status"], "blocked")
+        self.assertEqual(restricted["status"], "blocked")
 
     def test_workcell_package_repair_regenerates_missing_filecells_json(self):
         with tempfile.TemporaryDirectory() as repo:
@@ -839,6 +1033,9 @@ class WorkCellRuntimeTests(unittest.TestCase):
                     ]
                 },
             )
+            engine.workcell_registry.sponsor_execution(
+                "seed_engine_guard", "owner", "human", "Owner sponsors bounded engine writes."
+            )
 
             allowed = engine._validate_workcell_writes("seed_engine_guard", ["app.py"])
             blocked = engine._validate_workcell_writes("seed_engine_guard", ["other.py"])
@@ -858,6 +1055,12 @@ class WorkCellRuntimeTests(unittest.TestCase):
                 objective="Update app.py",
                 manifest={"file_manifest": [{"file_path": "app.py"}]},
             )
+            engine.workcell_registry.sponsor_execution(
+                "seed_dispatch_guard", "owner", "human", "Owner sponsors bounded dispatch."
+            )
+            engine.workcell_registry.evaluate_forge_dispatch_gate = lambda: {
+                "allowed": True, "current": True, "reason": "spec_authorized", "spec_ref": "test-spec"
+            }
 
             allowed = engine._check_workcell_dispatch_guard("seed_dispatch_guard", ["app.py"])
             unscoped = engine._check_workcell_dispatch_guard("seed_dispatch_guard", [])
@@ -949,6 +1152,12 @@ class WorkCellRuntimeTests(unittest.TestCase):
                 objective="Update app.py",
                 manifest={"file_manifest": [{"file_path": "app.py"}]},
             )
+            engine.workcell_registry.sponsor_execution(
+                "seed_existing_workcell", "owner", "human", "Owner sponsors provider dispatch."
+            )
+            engine.workcell_registry.evaluate_forge_dispatch_gate = lambda: {
+                "allowed": True, "current": True, "reason": "spec_authorized", "spec_ref": "test-spec"
+            }
 
             result = engine._dispatch_existing_workcell_execution(
                 "seed_existing_workcell",
@@ -1103,6 +1312,9 @@ class WorkCellRuntimeTests(unittest.TestCase):
                 objective="Update app.py",
                 manifest={"file_manifest": [{"file_path": "app.py"}, {"file_path": "other.py"}]},
             )
+            engine.workcell_registry.sponsor_execution(
+                "seed_apply_guard", "test", "human", "Human reviewer sponsors proposal application."
+            )
             store = ChangeProposalStore(repo_path=repo)
             record = store.create_from_provider_result(
                 queue_seed_id="seed_apply_guard",
@@ -1139,6 +1351,12 @@ class WorkCellRuntimeTests(unittest.TestCase):
                 queue_seed_id="seed_provider_smoke",
                 objective="Update app.py through provider proposal",
                 manifest={"file_manifest": [{"file_path": "app.py"}, {"file_path": "other.py"}]},
+            )
+            engine.workcell_registry.sponsor_execution(
+                "seed_provider_smoke",
+                "dashboard_human",
+                "human",
+                "Human reviewer sponsors the provider smoke-path mutation.",
             )
             store = ChangeProposalStore(repo_path=repo)
             record = store.create_from_provider_result(

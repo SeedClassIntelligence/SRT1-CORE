@@ -301,6 +301,18 @@ class AssistantAdapterSurfaceTests(unittest.TestCase):
         self.assertIn("post_execution_verifier", source)
         self.assertNotIn('verified=body.get("verified"', source)
 
+    def test_engine_exposes_workcell_custody_authorization_route(self):
+        source = (
+            Path(__file__).resolve().parents[1]
+            / "srt1_code_indexer"
+            / "engine.py"
+        ).read_text(encoding="utf-8")
+
+        self.assertIn('path.endswith("/custody/authorize")', source)
+        self.assertIn("_request_custody_authorization", source)
+        self.assertIn("_get_workcell_allowed_paths(execution)", source)
+        self.assertIn("acceptance_criteria_sha", source)
+
     def test_engine_exposes_existing_workcell_dispatch_route(self):
         source = (
             Path(__file__).resolve().parents[1]

@@ -59,6 +59,7 @@ import hmac
 import ipaddress
 import glob
 import re
+from pathlib import Path
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from socketserver import ThreadingMixIn
 from datetime import datetime, timedelta, timezone
@@ -96,7 +97,23 @@ try:
     from srt1_platform import SCIARemoteAuth, SCIASeedQueue, SCIADispatchBridge
     from srt1_platform.seed_queue import SeedStage
     from srt1_platform.workcell import WorkCellRegistry
-    from srt1_platform.repository_activation import RepositoryActivationRegistry
+    from srt1_platform.repository_activation import (
+        RepositoryActivationRegistry,
+        RepositoryLimitError,
+        resolve_entitlement,
+    )
+    from srt1_platform.project_foundry import (
+        LocalRepositoryProvider,
+        ProjectCreationRequest,
+        ProjectFoundry,
+    )
+    from srt1_platform.forge_activation import ForgeActivationError, ForgeProjectActivator
+    from srt1_platform.entitlements import (
+        RuntimeEntitlementProvider,
+        StripeBillingConfigurationError,
+        StripeBillingGateway,
+        StripeWebhookError,
+    )
     from srt1_platform.change_proposal import ChangeProposalStore
     from srt1_platform.assistant_adapters import AssistantAdapterRegistry, WorkCellExecutionRequest
 except ImportError:
@@ -106,6 +123,17 @@ except ImportError:
     SCIADispatchBridge = None
     WorkCellRegistry = None
     RepositoryActivationRegistry = None
+    RepositoryLimitError = ValueError
+    resolve_entitlement = None
+    LocalRepositoryProvider = None
+    ProjectCreationRequest = None
+    ProjectFoundry = None
+    ForgeActivationError = RuntimeError
+    ForgeProjectActivator = None
+    RuntimeEntitlementProvider = None
+    StripeBillingGateway = None
+    StripeBillingConfigurationError = ValueError
+    StripeWebhookError = ValueError
     ChangeProposalStore = None
     AssistantAdapterRegistry = None
     WorkCellExecutionRequest = None
@@ -174,7 +202,7 @@ def _is_local_port_open(port: Any, timeout: float = 0.2) -> bool:
 
 
 # ---- Consumer Auth Helpers (unified from legacy/srt1_cloud.py) ----
-DB_FILE = "srt1_cloud.db"
+DB_FILE = os.environ.get("SRT1_CLOUD_DB", "srt1_cloud.db")
 SECRET_KEY = os.environ.get("SRT1_AUTH_SECRET") or secrets.token_urlsafe(32)
 
 def indexer_hash_password(password: str) -> str:
@@ -400,6 +428,16 @@ class SRT1Engine:
             self.workcell_registry = WorkCellRegistry(repo_path=self.repo_path)
 
         # ---- Repository Activation Registry ----
+        self.entitlement_provider = None
+        if RuntimeEntitlementProvider:
+            entitlement_db = os.environ.get(
+                "SRT1_ENTITLEMENTS_DB",
+                os.path.join(self.repo_path, ".srt1", "entitlements.db"),
+            )
+            self.entitlement_provider = RuntimeEntitlementProvider(
+                entitlement_db,
+                os.environ.get("SRT1_CUSTOMER_ID"),
+            )
         self.repository_registry = None
         if RepositoryActivationRegistry:
             activation_dir = os.path.join(self.repo_path, ".srt1", "repositories")
@@ -621,6 +659,136 @@ class SRT1Engine:
         self.repository_registry = registry
         return registry
 
+    def _sync_repository_entitlement(self) -> Dict[str, Any]:
+        provider = getattr(self, "entitlement_provider", None)
+        registry = getattr(self, "repository_registry", None)
+        if provider:
+            status = provider.current()
+        elif registry is not None:
+            status = {
+                "plan": registry.plan,
+                "verified": bool(getattr(registry.entitlement, "verified", False)),
+                "max_repositories": registry.max_repositories,
+                "multi_project": registry.max_repositories is None or registry.max_repositories > 1,
+                "source": "configured_registry",
+                "reason": "provider_unavailable",
+            }
+        else:
+            status = {
+                "plan": "core", "verified": False, "max_repositories": 1,
+                "multi_project": False, "source": "default", "reason": "provider_unavailable",
+            }
+        if provider and registry is not None and resolve_entitlement is not None:
+            registry.entitlement = resolve_entitlement(status["plan"], status["verified"])
+            registry.plan = registry.entitlement.plan
+            registry.max_repositories = registry.entitlement.max_repositories
+        return status
+
+    def _get_entitlement_status(self, user_id: Optional[str] = None) -> Dict[str, Any]:
+        provider = getattr(self, "entitlement_provider", None)
+        if user_id and provider:
+            status = provider.current_for_user(user_id)
+        else:
+            status = self._sync_repository_entitlement()
+        registry = self._get_repository_registry()
+        repositories = registry.list_repositories() if registry else []
+        status = dict(status)
+        status["registered_repositories"] = len(repositories)
+        limit = status.get("max_repositories")
+        status["remaining_repositories"] = None if limit is None else max(limit - len(repositories), 0)
+        return status
+
+    def _handle_stripe_entitlement_webhook(self, payload: bytes, signature: str) -> Dict[str, Any]:
+        provider = getattr(self, "entitlement_provider", None)
+        if provider is None:
+            raise StripeWebhookError("Entitlement provider is unavailable")
+        price_to_plan = {
+            price_id: plan
+            for price_id, plan in (
+                (os.environ.get("SRT1_STRIPE_PRO_PRICE_ID"), "pro"),
+                (os.environ.get("SRT1_STRIPE_ENTERPRISE_PRICE_ID"), "enterprise"),
+            )
+            if price_id
+        }
+        return provider.apply_stripe_webhook(
+            payload=payload,
+            signature_header=signature,
+            webhook_secret=os.environ.get("SRT1_STRIPE_WEBHOOK_SECRET", ""),
+            price_to_plan=price_to_plan,
+            now=int(time.time()),
+        )
+
+    def _stripe_billing_gateway(self):
+        if StripeBillingGateway is None:
+            raise StripeBillingConfigurationError("Stripe billing support is unavailable")
+        return StripeBillingGateway(
+            secret_key=os.environ.get("SRT1_STRIPE_SECRET_KEY", ""),
+            pro_price_id=os.environ.get("SRT1_STRIPE_PRO_PRICE_ID", ""),
+            enterprise_price_id=os.environ.get("SRT1_STRIPE_ENTERPRISE_PRICE_ID", ""),
+            return_base_url=os.environ.get("SRT1_PUBLIC_URL", ""),
+        )
+
+    def _get_billing_status(self, user_id: str) -> Dict[str, Any]:
+        gateway = self._stripe_billing_gateway()
+        readiness = gateway.readiness()
+        entitlement = self._get_entitlement_status(user_id=user_id)
+        provider = getattr(self, "entitlement_provider", None)
+        customer_id = provider.customer_for_user(user_id) if provider else None
+        return {
+            **readiness,
+            "authenticated": bool(user_id),
+            "customer_bound": bool(customer_id),
+            "plan": entitlement["plan"],
+            "entitlement_verified": entitlement["verified"],
+            "entitlement_source": entitlement["source"],
+            "max_repositories": entitlement["max_repositories"],
+        }
+
+    def _billing_user_email(self, user_id: str) -> str:
+        with sqlite3.connect(DB_FILE) as connection:
+            row = connection.execute("SELECT email FROM users WHERE id = ?", (user_id,)).fetchone()
+        if row is None:
+            raise StripeBillingConfigurationError("Authenticated SRT-1 user record was not found")
+        return str(row[0] or "")
+
+    def _create_stripe_checkout(self, user_id: str, plan: str) -> Dict[str, Any]:
+        provider = getattr(self, "entitlement_provider", None)
+        customer_id = provider.customer_for_user(user_id) if provider else None
+        return self._stripe_billing_gateway().create_checkout_session(
+            user_id=user_id,
+            email=self._billing_user_email(user_id),
+            plan=plan,
+            customer_id=customer_id,
+        )
+
+    def _create_stripe_portal(self, user_id: str) -> Dict[str, Any]:
+        provider = getattr(self, "entitlement_provider", None)
+        customer_id = provider.customer_for_user(user_id) if provider else None
+        return self._stripe_billing_gateway().create_portal_session(customer_id or "")
+
+    def _get_deployment_readiness(self) -> Dict[str, Any]:
+        mode = str(os.environ.get("SRT1_DEPLOYMENT_MODE") or "development").lower()
+        data_dir = os.environ.get("SRT1_DATA_DIR") or os.path.join(self.repo_path, ".srt1")
+        public_url = str(os.environ.get("SRT1_PUBLIC_URL") or "")
+        checks = {
+            "repository_access": os.path.isdir(self.repo_path) and os.access(self.repo_path, os.R_OK | os.W_OK),
+            "manifest_loaded": bool((getattr(self, "manifest", {}) or {}).get("integrity", {}).get("manifest_hash")),
+            "persistent_data_access": os.path.isdir(data_dir) and os.access(data_dir, os.R_OK | os.W_OK),
+            "entitlement_storage": bool(getattr(getattr(self, "entitlement_provider", None), "storage_available", False)),
+            "durable_auth_secret": mode != "production" or len(str(os.environ.get("SRT1_AUTH_SECRET") or "")) >= 32,
+            "secure_public_url": mode != "production" or public_url.startswith("https://"),
+        }
+        billing = self._stripe_billing_gateway().readiness()
+        ready = all(checks.values())
+        return {
+            "status": "ready" if ready else "not_ready",
+            "ready": ready,
+            "mode": mode,
+            "checks": checks,
+            "billing": billing,
+            "repository": os.path.basename(self.repo_path),
+        }
+
     def _refresh_repository_activation(self) -> Dict[str, Any]:
         """Register the current local repository with current manifest/runtime state."""
         registry = self._get_repository_registry()
@@ -674,6 +842,7 @@ class SRT1Engine:
     def _get_repository_activation_status(self) -> Dict[str, Any]:
         """Return first-run Repository Manager status for API/PWA surfaces."""
         registry = self._get_repository_registry()
+        self._sync_repository_entitlement()
         if not registry:
             return {
                 "status": "unavailable",
@@ -711,6 +880,7 @@ class SRT1Engine:
     def _register_repository_path(self, repo_path: Optional[str]) -> Dict[str, Any]:
         """Register a user-supplied local path without switching engine context unsafely."""
         registry = self._get_repository_registry()
+        self._sync_repository_entitlement()
         if not registry:
             return {"status": "unavailable", "error": "Repository Activation registry unavailable"}
         if not repo_path or not str(repo_path).strip():
@@ -728,8 +898,193 @@ class SRT1Engine:
                 "repositories": registry.list_repositories(),
                 "message": "Repository path registered. Launch SRT-1 for that path to build its manifest, FileCells, and WorkCells.",
             }
+        except RepositoryLimitError as exc:
+            return {
+                "status": "limit_reached",
+                "error": str(exc),
+                "entitlement": exc.to_dict(),
+                "active_repository": registry.active_repository(),
+                "repositories": registry.list_repositories(),
+            }
         except Exception as exc:
             return {"status": "error", "error": str(exc), "repositories": registry.list_repositories()}
+
+    def _create_project(self, body: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Create a new repository through the Project Foundry provider boundary."""
+        registry = self._get_repository_registry()
+        self._sync_repository_entitlement()
+        if not registry or not ProjectFoundry:
+            return {"status": "unavailable", "error": "Project Foundry is unavailable"}
+
+        body = body or {}
+        name = str(body.get("name") or "").strip()
+        parent_directory = str(body.get("parent_directory") or "").strip()
+        provider_name = str(body.get("provider") or "local").strip().lower()
+        raw_brief = body.get("brief") or {}
+        if not name:
+            return {"status": "error", "error": "Project name is required"}
+        if not parent_directory:
+            return {"status": "error", "error": "Project parent directory is required"}
+        if not isinstance(raw_brief, dict):
+            return {"status": "error", "error": "Project brief must be an object"}
+
+        brief = {
+            key: str(raw_brief.get(key) or "").strip()
+            for key in (
+                "idea",
+                "product_type",
+                "preferred_stack",
+                "storage_mode",
+                "assistant_preference",
+            )
+        }
+
+        providers = {"local": LocalRepositoryProvider()} if LocalRepositoryProvider else {}
+        try:
+            foundry = ProjectFoundry(registry=registry, providers=providers)
+            return foundry.create(ProjectCreationRequest(
+                name=name,
+                parent_directory=parent_directory,
+                provider=provider_name,
+                default_branch=str(body.get("default_branch") or "main").strip() or "main",
+                brief=brief,
+            ))
+        except RepositoryLimitError as exc:
+            return {
+                "status": "limit_reached",
+                "error": str(exc),
+                "entitlement": exc.to_dict(),
+                "active_repository": registry.active_repository(),
+                "repositories": registry.list_repositories(),
+            }
+        except (ValueError, FileExistsError, RuntimeError) as exc:
+            return {"status": "error", "error": str(exc), "repositories": registry.list_repositories()}
+
+    def _get_project_governance_draft(self, repo_id: str) -> Dict[str, Any]:
+        """Read a registered project's pre-approval governance bundle."""
+        registry = self._get_repository_registry()
+        if not registry:
+            return {"status": "unavailable", "error": "Repository registry is unavailable"}
+        record = next(
+            (item for item in registry.list_repositories() if item.get("repo_id") == repo_id),
+            None,
+        )
+        if not record:
+            return {"status": "not_found", "error": "Project is not registered"}
+
+        repository_path = os.path.realpath(str(record.get("path") or ""))
+        state_path = os.path.join(repository_path, ".srt1")
+
+        def read_json(relative_path: str) -> Dict[str, Any]:
+            candidate = os.path.realpath(os.path.join(state_path, relative_path))
+            if os.path.commonpath([state_path, candidate]) != state_path:
+                raise ValueError("Governance artifact escapes the project state directory")
+            if not os.path.isfile(candidate):
+                raise FileNotFoundError(relative_path)
+            if os.path.getsize(candidate) > 1024 * 1024:
+                raise ValueError(f"Governance artifact is too large: {relative_path}")
+            with open(candidate, "r", encoding="utf-8") as artifact:
+                data = json.load(artifact)
+            if not isinstance(data, dict):
+                raise ValueError(f"Governance artifact is invalid: {relative_path}")
+            return data
+
+        try:
+            brief = read_json("project_brief.json")
+            specification = read_json(os.path.join("foundry", "forge_specification.draft.json"))
+            queue = read_json(os.path.join("seeds", "seed_queue.json"))
+            seed_id = str(specification.get("seed_id") or "")
+            seeds = queue.get("seeds") if isinstance(queue.get("seeds"), dict) else {}
+            seed = seeds.get(seed_id)
+            if not isinstance(seed, dict):
+                return {"status": "incomplete", "error": "The draft's canonical Seed is missing"}
+            return {
+                "status": "ready_for_review",
+                "repository": record,
+                "brief": brief,
+                "seed": seed,
+                "specification": specification,
+                "allowed_next_action": "owner_review",
+            }
+        except (FileNotFoundError, ValueError, json.JSONDecodeError) as exc:
+            return {"status": "incomplete", "error": str(exc), "repository": record}
+
+    def _activate_project_forge(self, repo_id: str, body: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Activate a reviewed draft without accepting owner secrets over HTTP."""
+        body = body or {}
+        if not ForgeProjectActivator:
+            return {"status": "unavailable", "error": "Forge activation is unavailable"}
+        try:
+            ForgeProjectActivator.reject_http_secrets(body)
+        except ForgeActivationError as exc:
+            return {"status": "rejected", "error": str(exc)}
+        if not os.environ.get("FORGE_OWNER_KEY", "").strip():
+            return {
+                "status": "owner_action_required",
+                "error": "Stop this runtime, run scripts\\start-owner-runtime.ps1 from an owner PowerShell, then return and activate. The launcher prompts privately; never paste the key into the browser.",
+                "signing_session": "unavailable",
+            }
+        review = self._get_project_governance_draft(repo_id)
+        if review.get("status") != "ready_for_review":
+            return review
+        source_forge = os.path.join(self.repo_path, ".forge", "forge.py")
+        try:
+            result = ForgeProjectActivator(Path(source_forge)).activate(
+                Path(review["repository"]["path"])
+            )
+            result["signing_session"] = "one_shot"
+            return result
+        except ForgeActivationError as exc:
+            return {"status": "error", "error": str(exc), "signing_session": "one_shot"}
+        finally:
+            os.environ.pop("FORGE_OWNER_KEY", None)
+
+    def _update_project_governance_draft(self, repo_id: str, body: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Replace only the capability list of an unapproved Foundry draft."""
+        review = self._get_project_governance_draft(repo_id)
+        if review.get("status") != "ready_for_review":
+            return review
+        specification = review.get("specification") or {}
+        if specification.get("status") != "draft" or specification.get("owner_approved") is not False:
+            return {"status": "rejected", "error": "An activated specification cannot be edited"}
+        raw_capabilities = (body or {}).get("capabilities")
+        if not isinstance(raw_capabilities, list) or not raw_capabilities:
+            return {"status": "error", "error": "At least one capability is required"}
+        if len(raw_capabilities) > 50:
+            return {"status": "error", "error": "A draft may contain at most 50 capabilities"}
+
+        capabilities = []
+        for index, raw in enumerate(raw_capabilities, start=1):
+            if not isinstance(raw, dict):
+                return {"status": "error", "error": f"Capability C{index} is invalid"}
+            statement = str(raw.get("statement") or "").strip()
+            if len(statement) < 5 or len(statement) > 500:
+                return {
+                    "status": "error",
+                    "error": f"Capability C{index} must contain between 5 and 500 characters",
+                }
+            capabilities.append({
+                "id": f"C{index}",
+                "statement": statement,
+                "required": bool(raw.get("required", True)),
+                "origin": "intent",
+            })
+
+        specification["capabilities"] = capabilities
+        specification["updated_at"] = datetime.now(timezone.utc).isoformat()
+        repository_path = Path(review["repository"]["path"]).resolve()
+        draft_path = repository_path / ".srt1" / "foundry" / "forge_specification.draft.json"
+        temporary = draft_path.with_suffix(".json.tmp")
+        try:
+            temporary.write_text(
+                json.dumps(specification, indent=2, sort_keys=True) + "\n",
+                encoding="utf-8",
+            )
+            os.replace(temporary, draft_path)
+        except OSError as exc:
+            temporary.unlink(missing_ok=True)
+            return {"status": "error", "error": f"Could not save the capability draft: {exc}"}
+        return self._get_project_governance_draft(repo_id)
 
     def _git_executable(self) -> Optional[str]:
         """Return a local git executable without requiring it to be on PATH."""
@@ -748,6 +1103,10 @@ class SRT1Engine:
                 )
             return sorted(candidates, key=version_key, reverse=True)[0]
         return None
+
+    def _resolve_git_executable(self) -> Optional[str]:
+        """Resolve Git for Custody using the normal repository runtime lookup."""
+        return self._git_executable()
 
     def _git_repository_identity(self, git_path: str, repo_path: str) -> Dict[str, str]:
         """Return immutable clone identity without reading repository content."""
@@ -827,6 +1186,17 @@ class SRT1Engine:
         clone_root_real = os.path.realpath(clone_root)
         if not target_path.startswith(clone_root_real + os.sep):
             return {"status": "error", "error": "Invalid GitHub repository target path", "repositories": registry.list_repositories()}
+
+        try:
+            registry.assert_registration_allowed(target_path)
+        except RepositoryLimitError as exc:
+            return {
+                "status": "limit_reached",
+                "error": str(exc),
+                "entitlement": exc.to_dict(),
+                "active_repository": registry.active_repository(),
+                "repositories": registry.list_repositories(),
+            }
 
         try:
             if os.path.isdir(os.path.join(target_path, ".git")):
@@ -1212,6 +1582,9 @@ class SRT1Engine:
         print()
 
         # Start file watcher thread
+        if os.environ.get("SRT1_CUSTODY_URL"):
+            threading.Thread(target=self._custody_attribution_loop, daemon=True).start()
+
         watcher = threading.Thread(target=self._watch_loop, daemon=True)
         watcher.start()
         self._log_event("watcher", "File watcher started — polling every 15s")
@@ -1416,6 +1789,57 @@ class SRT1Engine:
     # INDEXING
     # -----------------------------------------------------------------
 
+    def _persist_delta_audit(self, delta_report: Dict[str, Any]) -> Dict[str, Any]:
+        """Atomically persist delta evidence, retaining a pending copy if blocked."""
+        audit_path = os.path.join(self.repo_path, "srt1_audit_delta.json")
+        temporary_path = f"{audit_path}.{uuid.uuid4().hex}.tmp"
+
+        def write_json(path: str) -> None:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8") as stream:
+                json.dump(delta_report, stream, indent=2)
+                stream.flush()
+                os.fsync(stream.fileno())
+
+        try:
+            write_json(temporary_path)
+            os.replace(temporary_path, audit_path)
+            return {
+                "status": "saved",
+                "path": audit_path,
+                "temporary_path": temporary_path,
+            }
+        except OSError as primary_error:
+            try:
+                if os.path.exists(temporary_path):
+                    os.unlink(temporary_path)
+            except OSError:
+                pass
+
+            pending_dir = os.path.join(self.repo_path, ".srt1", "audit")
+            pending_path = os.path.join(pending_dir, "srt1_audit_delta.pending.json")
+            pending_temporary = f"{pending_path}.{uuid.uuid4().hex}.tmp"
+            try:
+                write_json(pending_temporary)
+                os.replace(pending_temporary, pending_path)
+                return {
+                    "status": "pending",
+                    "reason": "primary_path_unavailable",
+                    "path": audit_path,
+                    "pending_path": pending_path,
+                    "temporary_path": temporary_path,
+                    "error": str(primary_error),
+                }
+            except OSError as pending_error:
+                return {
+                    "status": "failed",
+                    "reason": "all_audit_paths_unavailable",
+                    "path": audit_path,
+                    "pending_path": pending_path,
+                    "temporary_path": temporary_path,
+                    "error": str(pending_error),
+                }
+
 
     def _index_codebase(self) -> None:
         """Run the full indexer pipeline."""
@@ -1464,10 +1888,17 @@ class SRT1Engine:
                             if sig.get("status") == "signed":
                                 delta_report["_provenance"] = sig
                         
-                        # Write to Audit file
-                        audit_path = os.path.join(self.repo_path, "srt1_audit_delta.json")
-                        with open(audit_path, "w", encoding="utf-8") as f:
-                            json.dump(delta_report, f, indent=2)
+                        persistence = self._persist_delta_audit(delta_report)
+                        if persistence["status"] == "pending":
+                            logger.warning(
+                                "Delta audit primary path unavailable; recoverable evidence saved at %s",
+                                persistence["pending_path"],
+                            )
+                        elif persistence["status"] == "failed":
+                            logger.error(
+                                "Delta audit evidence could not be persisted: %s",
+                                persistence["error"],
+                            )
                     except ImportError:
                         # Optional delta audit integration missing; Core continues.
                         pass
@@ -2920,6 +3351,199 @@ class SRT1Engine:
                 return execution
         return registry.summary(compact=compact, limit=limit, status=status)
 
+    def _get_forge_governance_status(self) -> Dict[str, Any]:
+        """Project Forge status for human-visible WorkCell and review surfaces."""
+        registry = self._get_workcell_registry()
+        if not registry:
+            return {
+                "status": "unavailable",
+                "allowed": False,
+                "current": False,
+                "reason": "workcell_registry_unavailable",
+                "headline": "Forge status is unavailable",
+                "detail": "SRT-1 cannot evaluate the project proof gate because the WorkCell registry is unavailable.",
+                "required_for_completion": True,
+            }
+        gate = registry.evaluate_forge_completion_gate()
+        dispatch_authority = registry.evaluate_forge_dispatch_gate()
+        reason = gate.get("reason") or "unknown"
+        messages = {
+            "forge_not_adopted": (
+                "Forge has not been adopted for this project",
+                "Create the project Forge specification before any WorkCell is presented as complete.",
+            ),
+            "no_gate_record": (
+                "No Forge gate has been recorded",
+                "Run the governed proof gate after the required capabilities and tests are bound.",
+            ),
+            "invalid_gate_evidence": (
+                "Forge evidence cannot be verified",
+                "The recorded gate evidence is unreadable or invalid. Completion remains blocked.",
+            ),
+            "gate_failed": (
+                "Forge found unresolved requirements",
+                "Review the failed capabilities, holds, audit evidence, and verification results before completion.",
+            ),
+            "gate_stale": (
+                "Forge evidence is stale",
+                "The code or specification changed after the last gate. Run Forge again against the current worktree.",
+            ),
+            "gate_passed": (
+                "Forge proof is current and passing",
+                "The project proof gate permits a human completion decision. SRT-1 does not approve the work automatically.",
+            ),
+        }
+        headline, detail = messages.get(reason, (
+            "Forge status needs attention",
+            "SRT-1 received an unrecognized Forge state. Completion remains blocked until it is resolved.",
+        ))
+        dispatch_reason = dispatch_authority.get("reason") or "unknown"
+        next_actions = {
+            "forge_not_adopted": "Activate the reviewed Forge specification before selecting an assistant.",
+            "forge_spec_unapproved": "The owner must sign the current Forge specification before assistant dispatch.",
+            "forge_hold_open": "Resolve every open Forge hold before work continues.",
+            "forge_integrity_failed": "Restore trusted Forge state and verify its integrity before work continues.",
+            "forge_spec_missing": "Define and review at least one Forge capability.",
+            "forge_strict_required": "Activate strict Forge governance for this project.",
+            "spec_authorized": (
+                "Run the required capability tests and Forge proof gate before requesting completion."
+                if not gate.get("allowed") else
+                "Review the verified evidence and make the human completion decision."
+            ),
+        }
+        specification_approved = dispatch_reason in {"spec_authorized", "forge_hold_open"}
+        open_holds = len(dispatch_authority.get("open_holds") or [])
+        if dispatch_reason == "forge_hold_open" and not open_holds:
+            open_holds = len(dispatch_authority.get("hard") or [])
+        return {
+            **gate,
+            "status": "ready" if gate.get("allowed") else "blocked",
+            "headline": headline,
+            "detail": detail,
+            "required_for_completion": True,
+            "dispatch_authority": dispatch_authority,
+            "completion_proof": gate,
+            "specification_approved": specification_approved,
+            "open_holds": open_holds,
+            "next_action": next_actions.get(
+                dispatch_reason,
+                "Inspect Forge integrity and specification state before continuing.",
+            ),
+        }
+
+    def _get_custody_integration_status(self) -> Dict[str, Any]:
+        """Return the public, fail-closed Custody service boundary state."""
+        from srt1_platform.custody import CustodyClient, custody_system_signer_from_environment
+
+        return CustodyClient(
+            base_url=os.getenv("SRT1_CUSTODY_URL", ""),
+            system_signer=getattr(self, "_custody_system_signer", None) or custody_system_signer_from_environment(),
+        ).status()
+
+    def _get_workcell_restricted_paths(self, workcell_execution: Dict[str, Any]) -> List[str]:
+        registry = self._get_workcell_registry()
+        workcell_id = (workcell_execution or {}).get("workcell_id")
+        workcells = getattr(registry, "_workcells", {}) if registry else {}
+        workcell = workcells.get(workcell_id)
+        return list(getattr(workcell, "restricted_paths", []) or [])
+
+    def _request_custody_authorization(
+        self,
+        queue_seed_id: Optional[str],
+        request: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        """Submit one WorkCell-derived request; Custody still owns creator approval."""
+        from srt1_platform.custody import CustodyAuthorizationContract, CustodyClient, custody_system_signer_from_environment
+
+        body = dict(request or {})
+        if not queue_seed_id:
+            return {"status": "error", "error": "queue_seed_id is required"}
+        registry = self._get_workcell_registry()
+        if not registry:
+            return {"status": "error", "error": "WorkCell registry unavailable"}
+        execution = registry.get_execution_for_seed(queue_seed_id)
+        if not execution:
+            return {"status": "not_found", "error": "WorkCell execution not found"}
+
+        configured_project = os.getenv("SRT1_CUSTODY_PROJECT_ID", "").strip()
+        if body.get("project_id") and body["project_id"] != configured_project:
+            return {"status": "blocked", "error": "The project differs from this runtime's Custody mapping."}
+        body["project_id"] = configured_project
+        required = ("project_id", "executor_identity", "expires_at")
+        missing = [field for field in required if not str(body.get(field) or "").strip()]
+        if missing:
+            return {"status": "blocked", "error": f"Missing Custody request fields: {', '.join(missing)}"}
+        access = str(body.get("access") or "read").strip().lower()
+        if access not in {"read", "write"}:
+            return {"status": "blocked", "error": "access must be read or write"}
+
+        forge_gate = self._get_forge_governance_status()
+        if not forge_gate.get("allowed") or not forge_gate.get("current"):
+            return {
+                "status": "blocked",
+                "error": "Custody authorization requires a current passing Forge gate.",
+                "forge_gate": forge_gate,
+            }
+        signer = getattr(self, "_custody_system_signer", None) or custody_system_signer_from_environment()
+        if not callable(signer):
+            return {
+                "status": "signer_not_configured",
+                "error": "The Enterprise SRT-1 system-attestation signer is not configured.",
+            }
+        git_path = self._resolve_git_executable()
+        identity = self._git_repository_identity(git_path, self.repo_path) if git_path else {}
+        base_commit = str(identity.get("commit_sha") or "")
+        if not base_commit or base_commit == "unknown":
+            return {"status": "blocked", "error": "The repository commit could not be verified."}
+
+        allowed_paths = self._get_workcell_allowed_paths(execution)
+        if not allowed_paths:
+            return {"status": "blocked", "error": "The WorkCell has no writable scope."}
+        custody_request_id = str(uuid.uuid4())
+        contract = CustodyAuthorizationContract(
+            project_id=str(body["project_id"]).strip(),
+            queue_seed_id=queue_seed_id,
+            workcell_id=str(execution.get("workcell_id") or ""),
+            repository=str(body.get("repository") or "").strip(),
+            base_commit=base_commit,
+            allowed_paths=allowed_paths,
+            prohibited_paths=self._get_workcell_restricted_paths(execution),
+            branch_prefix=f"door/{custody_request_id}",
+            executor_identity=str(body["executor_identity"]).strip(),
+            access=access,
+            expires_at=str(body["expires_at"]).strip(),
+            forge_specification_hash=str(forge_gate["state_sha"]),
+            acceptance_criteria_hash=str(forge_gate["acceptance_criteria_sha"]),
+            creator_authorization_checkpoint="custody_creator_approval_required",
+            repository_id=os.getenv("SRT1_CUSTODY_REPOSITORY_ID", "").strip(),
+            sponsor_id=os.getenv("SRT1_CUSTODY_SPONSOR_ID", "").strip(),
+            objective=str(execution.get("objective") or ""),
+        )
+        client = CustodyClient(
+            base_url=os.getenv("SRT1_CUSTODY_URL", ""),
+            system_signer=signer,
+            post_transport=getattr(self, "_custody_post_transport", None),
+        )
+        submitted = client.request_authorization(contract, request_id=custody_request_id)
+        if submitted.get("status") != "pending_creator_approval":
+            return submitted
+        try:
+            recorded = registry.record_custody_authorization(queue_seed_id, submitted)
+        except (OSError, ValueError) as exc:
+            return {**submitted, "recorded": False,
+                    "error": "Custody accepted the session, but local recording failed. Preserve the session ID before retrying.",
+                    "error_type": type(exc).__name__}
+        return {
+            **submitted,
+            "workcell_id": execution.get("workcell_id"),
+            "forge_gate": {
+                "state_sha": forge_gate.get("state_sha"),
+                "acceptance_criteria_sha": forge_gate.get("acceptance_criteria_sha"),
+                "current": True,
+            },
+            "recorded": recorded.get("status") == "pending_creator_approval",
+        }
+
     def _repair_workcell_package(self, queue_seed_id: Optional[str]) -> Dict[str, Any]:
         """Regenerate local WorkCell package files for an existing queue seed."""
         if not queue_seed_id:
@@ -3649,6 +4273,15 @@ class SRT1Engine:
                 "reason": f"WorkCell is {execution_status}",
                 "execution_status": execution_status,
             }
+        forge_authority = registry.evaluate_forge_dispatch_gate()
+        if not forge_authority.get("allowed"):
+            return {
+                "allowed": False,
+                "status": "blocked",
+                "reason": "Assistant dispatch requires current owner-approved Forge authority.",
+                "execution_status": execution_status,
+                "forge_authority": forge_authority,
+            }
         write_check = registry.validate_execution_writes(
             queue_seed_id,
             allowed_paths or [],
@@ -3666,6 +4299,7 @@ class SRT1Engine:
             "allowed": True,
             "status": "allowed",
             "execution_status": execution_status,
+            "forge_authority": forge_authority,
             "write_check": write_check,
         }
 
@@ -5011,6 +5645,27 @@ class SRT1Engine:
         }
         # NOTE: No repo name. No file names. No paths. No code. No identity.
 
+    def _custody_attribution_loop(self):
+        from srt1_platform.custody import CustodyClient
+        from srt1_platform.custody_attribution import scan_execution
+        self.custody_attribution = {}
+        client = CustodyClient.from_environment()
+        while self._watcher_running:
+            registry = self._get_workcell_registry()
+            for execution in list(registry._executions.copy().values()) if registry else []:
+                receipt = execution.custody_authorization or {}
+                if not receipt.get("authorization_id"):
+                    continue
+                def report(status, commits):
+                    self.custody_attribution[execution.queue_seed_id] = {
+                        "session_id": receipt["authorization_id"], "status": status, "commits": commits}
+                try:
+                    scan_execution(self.repo_path, client, self.authority, execution, report)
+                except Exception as exc:
+                    logger.warning("Custody attribution discovery: %s", type(exc).__name__)
+                    report("discovery_pending", {})
+            time.sleep(60)
+
     def _telemetry_loop(self) -> None:
         """Background thread: transparent, opt-in anonymous telemetry."""
         import urllib.request
@@ -5250,6 +5905,10 @@ class SRT1Engine:
                     if os.getenv("SRT1_SLACK_SIGNING_SECRET") and self.headers.get("X-Slack-Signature"):
                         return True
 
+                if endpoint == "/api/v1/billing/stripe/webhook":
+                    if os.getenv("SRT1_STRIPE_WEBHOOK_SECRET") and self.headers.get("Stripe-Signature"):
+                        return True
+
                 auth_header = str(self.headers.get("Authorization") or "")
                 dev_token = str(getattr(engine, "dev_token", "") or "")
                 if dev_token and auth_header.startswith("Bearer "):
@@ -5383,7 +6042,16 @@ class SRT1Engine:
                     row = c.fetchone()
                     conn.close()
                     if row:
-                        return self._json({"id": user_id, "email": row[0], "name": row[1], "role": "developer", "active_plan": "pro"})
+                        entitlement = engine._get_entitlement_status(user_id=user_id)
+                        return self._json({
+                            "id": user_id,
+                            "email": row[0],
+                            "name": row[1],
+                            "role": "developer",
+                            "active_plan": entitlement["plan"],
+                            "entitlement_verified": entitlement["verified"],
+                            "entitlement_source": entitlement["source"],
+                        })
                     return self._json({"error": "User not found"}, 404)
                 
                 elif path == "/api/v1/users/me/consumer-dashboard":
@@ -5391,6 +6059,15 @@ class SRT1Engine:
                     if not user_id:
                         return self._json({"error": "Unauthorized"}, 401)
                     return self._json({"plan": "free", "seeds_used": 1, "seeds_limit": 10})
+
+                elif path == "/api/v1/billing/status":
+                    user_id = self._authenticate_cloud()
+                    if not user_id:
+                        return self._json({"error": "Authenticated SRT-1 account required"}, 401)
+                    try:
+                        return self._json(engine._get_billing_status(user_id))
+                    except StripeBillingConfigurationError as exc:
+                        return self._json({"configured": False, "error": str(exc)}, 503)
                 
                 elif path == "/api/v1/files/":
                     user_id = self._authenticate_cloud()
@@ -5461,6 +6138,10 @@ class SRT1Engine:
                 elif path == "/health":
 
                     self._json({"status": "healthy", "product": f"SRT-1 v{engine._SRT1_VERSION}"})
+
+                elif path == "/ready":
+                    readiness = engine._get_deployment_readiness()
+                    self._json(readiness, 200 if readiness["ready"] else 503)
 
                 elif path == "/synopsis":
                     self._json({
@@ -5644,6 +6325,17 @@ class SRT1Engine:
                 elif path == "/api/v1/repositories":
                     self._json(engine._get_repository_activation_status())
 
+                elif path.startswith("/api/v1/projects/") and path.endswith("/governance-draft"):
+                    repo_id = path[len("/api/v1/projects/"):-len("/governance-draft")].strip("/")
+                    result = engine._get_project_governance_draft(repo_id)
+                    status_code = 200 if result.get("status") == "ready_for_review" else (
+                        404 if result.get("status") == "not_found" else 409
+                    )
+                    self._json(result, status_code)
+
+                elif path == "/api/v1/entitlement":
+                    self._json(engine._get_entitlement_status(user_id=self._authenticate_cloud()))
+
                 elif path == "/api/v1/workcells":
                     query = parse_qs(urlparse(self.path).query)
                     compact = str((query.get("compact") or ["false"])[0]).lower() in {"1", "true", "yes"}
@@ -5663,6 +6355,12 @@ class SRT1Engine:
                         "executions": [],
                     })
 
+                elif path == "/api/v1/forge/status":
+                    self._json(engine._get_forge_governance_status())
+
+                elif path == "/api/v1/custody/status":
+                    self._json(engine._get_custody_integration_status())
+
                 elif path == "/api/v1/assistant-adapters":
                     self._json(engine._get_assistant_adapter_config())
 
@@ -5680,6 +6378,18 @@ class SRT1Engine:
                     status_code = 200 if result.get("status") != "not_found" else 404
                     self._json(result, status_code)
 
+                elif path.startswith("/api/v1/workcells/") and path.endswith("/custody/decision"):
+                    from srt1_platform.custody import CustodyClient
+                    seed_id = path[len("/api/v1/workcells/"):-len("/custody/decision")].strip("/")
+                    registry = engine._get_workcell_registry()
+                    execution = registry.get_execution_for_seed(seed_id) if registry else None
+                    receipt = (execution or {}).get("custody_authorization") or {}
+                    result = CustodyClient.from_environment().read_decision(
+                        receipt.get("authorization_id"), seed_id, (execution or {}).get("workcell_id"))
+                    attribution = getattr(engine, "custody_attribution", {}).get(seed_id, {})
+                    if attribution.get("session_id") == receipt.get("authorization_id") and attribution:
+                        result["attribution"] = attribution
+                    self._json(result)
                 elif path.startswith("/api/v1/workcells/") and path.endswith("/proposals"):
                     queue_seed_id = path[len("/api/v1/workcells/"):-len("/proposals")].strip("/")
                     self._json(engine._list_change_proposals(queue_seed_id=queue_seed_id))
@@ -5949,8 +6659,14 @@ class SRT1Engine:
                         self._json({"error": "Admin dashboard not found"}, 404)
 
                 elif path == "/manifest.json":
-                    mf = os.path.join(engine.repo_path, "seed-reflection", "manifest.json")
-                    if os.path.exists(mf):
+                    manifest_candidates = [
+                        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "srt1_platform", "pwa", "manifest.json"),
+                        os.path.join(engine.repo_path, "srt1_platform", "pwa", "manifest.json"),
+                        os.path.join(engine.repo_path, "SRT1-CORE", "srt1_platform", "pwa", "manifest.json"),
+                        os.path.join(engine.repo_path, "seed-reflection", "manifest.json"),
+                    ]
+                    mf = next((candidate for candidate in manifest_candidates if os.path.isfile(candidate)), None)
+                    if mf:
                         self.send_response(200)
                         self.send_header("Content-Type", "application/json")
                         self.end_headers()
@@ -5960,8 +6676,14 @@ class SRT1Engine:
                         self._json({"error": "manifest.json not found"}, 404)
 
                 elif path == "/sw.js":
-                    sw = os.path.join(engine.repo_path, "seed-reflection", "sw.js")
-                    if os.path.exists(sw):
+                    worker_candidates = [
+                        os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "srt1_platform", "pwa", "sw.js"),
+                        os.path.join(engine.repo_path, "srt1_platform", "pwa", "sw.js"),
+                        os.path.join(engine.repo_path, "SRT1-CORE", "srt1_platform", "pwa", "sw.js"),
+                        os.path.join(engine.repo_path, "seed-reflection", "sw.js"),
+                    ]
+                    sw = next((candidate for candidate in worker_candidates if os.path.isfile(candidate)), None)
+                    if sw:
                         self.send_response(200)
                         self.send_header("Content-Type", "application/javascript")
                         self.send_header("Service-Worker-Allowed", "/")
@@ -6494,6 +7216,34 @@ class SRT1Engine:
                 if body is None:
                     return
 
+                if path == "/api/v1/billing/stripe/webhook":
+                    try:
+                        result = engine._handle_stripe_entitlement_webhook(
+                            getattr(self, "_raw_body", b""),
+                            str(self.headers.get("Stripe-Signature") or ""),
+                        )
+                        return self._json(result, 200)
+                    except StripeWebhookError as exc:
+                        return self._json({"status": "rejected", "error": str(exc)}, 400)
+
+                if path == "/api/v1/billing/checkout":
+                    user_id = self._authenticate_cloud()
+                    if not user_id:
+                        return self._json({"error": "Authenticated SRT-1 account required"}, 401)
+                    try:
+                        return self._json(engine._create_stripe_checkout(user_id, body.get("plan")), 201)
+                    except StripeBillingConfigurationError as exc:
+                        return self._json({"status": "unavailable", "error": str(exc)}, 503)
+
+                if path == "/api/v1/billing/portal":
+                    user_id = self._authenticate_cloud()
+                    if not user_id:
+                        return self._json({"error": "Authenticated SRT-1 account required"}, 401)
+                    try:
+                        return self._json(engine._create_stripe_portal(user_id), 201)
+                    except StripeBillingConfigurationError as exc:
+                        return self._json({"status": "unavailable", "error": str(exc)}, 503)
+
                 if path == "/api/v1/enforcement/nudge/toggle":
                     enabled = body.get("enabled", True)
                     engine.enforcement_nudge_enabled = bool(enabled)
@@ -6594,6 +7344,28 @@ class SRT1Engine:
                     } else 409
                     return self._json(result, status_code)
 
+                elif path.startswith("/api/v1/workcells/") and path.endswith(("/custody/open-readonly", "/custody/end-access")):
+                    from srt1_platform.custody import CustodyClient
+                    seed, action = path[len("/api/v1/workcells/"):].split("/custody/", 1)
+                    registry = engine._get_workcell_registry()
+                    execution = registry.get_execution_for_seed(seed) if registry else None
+                    if not execution or execution.get("queue_seed_id") != seed:
+                        return self._json({"error": "WorkCell unavailable."}, 404)
+                    if action == "open-readonly":
+                        gate = engine._get_forge_governance_status()
+                        if not gate.get("allowed") or not gate.get("current"):
+                            return self._json({"error": "Current Forge proof is required."}, 409)
+                    session = (execution.get("custody_authorization") or {}).get("authorization_id")
+                    result = CustodyClient.from_environment().workspace_action(
+                        session, seed, execution.get("workcell_id"), action, engine._resolve_git_executable())
+                    return self._json(result, 409 if result.get("error") else 200)
+
+                elif path.startswith("/api/v1/workcells/") and path.endswith("/custody/authorize"):
+                    queue_seed_id = path[len("/api/v1/workcells/"):-len("/custody/authorize")].strip("/")
+                    result = engine._request_custody_authorization(queue_seed_id, body)
+                    status_code = 202 if result.get("status") == "pending_creator_approval" else 409
+                    return self._json(result, status_code)
+
                 elif path.startswith("/api/v1/workcells/") and path.endswith("/verify"):
                     queue_seed_id = path[len("/api/v1/workcells/"):-len("/verify")].strip("/")
                     result = engine._verify_workcell_execution(
@@ -6676,6 +7448,26 @@ class SRT1Engine:
                 elif path == "/api/v1/repositories/register-github":
                     result = engine._register_github_repository(body.get("url") or body.get("github_url"))
                     status_code = 200 if result.get("status") in {"ready", "registered"} else 400
+                    return self._json(result, status_code)
+                elif path == "/api/v1/projects":
+                    result = engine._create_project(body)
+                    status_code = 201 if result.get("status") == "created" else (
+                        409 if result.get("status") == "limit_reached" else 400
+                    )
+                    return self._json(result, status_code)
+                elif path.startswith("/api/v1/projects/") and path.endswith("/governance-draft"):
+                    repo_id = path[len("/api/v1/projects/"):-len("/governance-draft")].strip("/")
+                    result = engine._update_project_governance_draft(repo_id, body)
+                    status_code = 200 if result.get("status") == "ready_for_review" else (
+                        403 if result.get("status") == "rejected" else 400
+                    )
+                    return self._json(result, status_code)
+                elif path.startswith("/api/v1/projects/") and path.endswith("/activate-forge"):
+                    repo_id = path[len("/api/v1/projects/"):-len("/activate-forge")].strip("/")
+                    result = engine._activate_project_forge(repo_id, body)
+                    status_code = 200 if result.get("status") in {
+                        "activated", "owner_action_required"
+                    } else (403 if result.get("status") == "rejected" else 409)
                     return self._json(result, status_code)
                 elif path == "/api/v1/repositories/activate":
                     repo_id = body.get("repo_id")

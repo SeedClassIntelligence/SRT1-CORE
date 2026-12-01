@@ -1,0 +1,33 @@
+name: forge-gate
+# The gate runs the BASE branch's copy of forge.py, so a pull request cannot change the rules it is judged by.
+# Required settings (GitHub): make "forge-gate" a required status check, and require CODEOWNERS review for
+# .forge/ and .github/workflows/ (the workflow file itself is part of what a pull request can change).
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Trusted copy of forge from the base
+        id: base
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then BASE="origin/${{ github.base_ref }}"; else BASE="${{ github.event.before }}"; fi
+          git worktree add ../forge-base "$BASE" || { echo "::error::cannot check out the base to compare against"; exit 1; }
+          if [ -f ../forge-base/.forge/forge.py ]; then echo "present=yes" >> "$GITHUB_OUTPUT"; else
+            echo "::notice::forge is not on the base branch yet (first install): gate skipped"; echo "present=no" >> "$GITHUB_OUTPUT"; fi
+      - name: Verify signatures and history (holds the keys, runs no project code)
+        if: steps.base.outputs.present == 'yes'
+        env:
+          FORGE_OWNER_KEY: ${{ secrets.FORGE_OWNER_KEY }}
+          FORGE_AUDITOR_KEY: ${{ secrets.FORGE_AUDITOR_KEY }}
+        run: python3 ../forge-base/.forge/forge.py signatures -p . --baseline ../forge-base
+      - name: Gate (runs the project's tests; holds no keys)
+        if: steps.base.outputs.present == 'yes'
+        run: python3 ../forge-base/.forge/forge.py gate -p . --baseline ../forge-base

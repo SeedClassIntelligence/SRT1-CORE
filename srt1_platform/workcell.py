@@ -11,6 +11,7 @@ import json
 import hashlib
 import os
 import re
+import subprocess
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from typing import Any, Dict, List, Optional
@@ -97,6 +98,8 @@ class WorkCellExecution:
     activity_event_count: int = 0
     execution_jobs: List[Dict[str, Any]] = field(default_factory=list)
     current_execution_job_id: Optional[str] = None
+    sponsorship: Dict[str, Any] = field(default_factory=dict)
+    custody_authorization: Dict[str, Any] = field(default_factory=dict)
     created_at: str = field(default_factory=_now)
     updated_at: str = field(default_factory=_now)
 
@@ -889,6 +892,249 @@ class WorkCellRegistry:
             "message": message,
         }
 
+    def evaluate_forge_completion_gate(self) -> Dict[str, Any]:
+        """Return whether Forge's last gate is passing and still describes current code."""
+        root = os.path.realpath(self.repo_path)
+        state_path = os.path.join(root, ".forge", "forge.json")
+        if not os.path.isfile(state_path):
+            # Compatibility with the pre-install Forge state layout.
+            state_path = os.path.join(root, "forge.json")
+        gate_path = os.path.join(root, ".forge", "last-gate.json")
+        if not os.path.isfile(state_path):
+            return {"allowed": False, "current": False, "reason": "forge_not_adopted", "hard": ["forge.json is missing"]}
+        if not os.path.isfile(gate_path):
+            return {"allowed": False, "current": False, "reason": "no_gate_record", "hard": ["No Forge gate run is recorded"]}
+        try:
+            with open(state_path, "r", encoding="utf-8") as state_file:
+                state = json.load(state_file)
+            with open(gate_path, "r", encoding="utf-8") as gate_file:
+                gate = json.load(gate_file)
+        except (OSError, ValueError) as exc:
+            return {"allowed": False, "current": False, "reason": "invalid_gate_evidence", "hard": [str(exc)]}
+
+        canonical_state = json.dumps(state, sort_keys=True, separators=(",", ":"))
+        state_sha = hashlib.sha256(canonical_state.encode("utf-8")).hexdigest()
+        canonical_acceptance = json.dumps(
+            state.get("capabilities") or [], sort_keys=True, separators=(",", ":")
+        )
+        acceptance_criteria_sha = hashlib.sha256(canonical_acceptance.encode("utf-8")).hexdigest()
+        tree_sha = self._forge_tree_fingerprint(root)
+        current = gate.get("state_sha") == state_sha and gate.get("tree_sha") == tree_sha
+        passed = gate.get("result") == "pass"
+        if not passed:
+            reason = "gate_failed"
+        elif not current:
+            reason = "gate_stale"
+        else:
+            reason = "gate_passed"
+        return {
+            "allowed": bool(passed and current),
+            "current": current,
+            "reason": reason,
+            "result": gate.get("result"),
+            "hard": list(gate.get("hard") or []),
+            "audit": gate.get("audit"),
+            "state_sha": state_sha,
+            "acceptance_criteria_sha": acceptance_criteria_sha,
+            "tree_sha": tree_sha,
+            "gate_at": gate.get("at"),
+        }
+
+    def evaluate_forge_dispatch_gate(self) -> Dict[str, Any]:
+        """Require current owner-approved Forge authority before agent handoff.
+
+        This is intentionally weaker than the completion proof gate: an agent
+        must be able to perform test-first work before the tests pass.
+        """
+        root = os.path.realpath(self.repo_path)
+        state_path = os.path.join(root, ".forge", "forge.json")
+        forge_path = os.path.join(root, ".forge", "forge.py")
+        if not os.path.isfile(state_path) or not os.path.isfile(forge_path):
+            return {
+                "allowed": False,
+                "current": False,
+                "reason": "forge_not_adopted",
+                "hard": ["Strict Forge state and executable are required before assistant dispatch"],
+            }
+        try:
+            result = subprocess.run(
+                [os.sys.executable, forge_path, "status", "-p", root],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=30,
+                check=False,
+            )
+            output = (result.stdout or "") + "\n" + (result.stderr or "")
+            if result.returncode != 0 or "INTEGRITY:" in output:
+                return {
+                    "allowed": False,
+                    "current": False,
+                    "reason": "forge_integrity_failed",
+                    "hard": ["Forge integrity verification failed before assistant dispatch"],
+                }
+            match = re.search(r"spec ref:\s*([0-9a-f]{12})", output, flags=re.IGNORECASE)
+            if not match:
+                return {
+                    "allowed": False,
+                    "current": False,
+                    "reason": "forge_spec_missing",
+                    "hard": ["Forge has no current specification reference"],
+                }
+            spec_ref = match.group(1).lower()
+            with open(state_path, "r", encoding="utf-8") as state_file:
+                state = json.load(state_file)
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            return {
+                "allowed": False,
+                "current": False,
+                "reason": "forge_authority_unreadable",
+                "hard": [str(exc)],
+            }
+        if not state.get("strict"):
+            return {
+                "allowed": False,
+                "current": False,
+                "reason": "forge_strict_required",
+                "hard": ["Assistant dispatch requires strict Forge governance"],
+            }
+        open_holds = [hold for hold in state.get("holds", []) if hold.get("status") == "open"]
+        if open_holds:
+            return {
+                "allowed": False,
+                "current": True,
+                "reason": "forge_hold_open",
+                "hard": [f"Open Forge hold: {hold.get('id')}" for hold in open_holds],
+                "open_holds": [
+                    {"id": hold.get("id"), "kind": hold.get("kind"), "text": hold.get("text")}
+                    for hold in open_holds
+                ],
+                "spec_ref": spec_ref,
+            }
+        acknowledgement = next((
+            ack for ack in state.get("acks", [])
+            if ack.get("kind") == "spec" and ack.get("ref") == spec_ref and ack.get("sig")
+        ), None)
+        if not acknowledgement:
+            return {
+                "allowed": False,
+                "current": False,
+                "reason": "forge_spec_unapproved",
+                "hard": ["The current Forge specification lacks signed owner approval"],
+                "spec_ref": spec_ref,
+            }
+        return {
+            "allowed": True,
+            "current": True,
+            "reason": "spec_authorized",
+            "hard": [],
+            "spec_ref": spec_ref,
+            "owner_ack_id": acknowledgement.get("id"),
+            "open_holds": [],
+        }
+
+    @staticmethod
+    def _forge_tree_fingerprint(root: str) -> str:
+        digest = hashlib.sha256()
+        skipped_dirs = {
+            ".git", ".forge", "sources", "node_modules", "__pycache__", ".pytest_cache",
+            ".mypy_cache", ".venv", "venv", ".tox", "target",
+        }
+        skipped_files = {"forge.json", "forge.log.jsonl", "REPORT.md", "PROVENANCE.md"}
+
+        def run_git(*args: str):
+            try:
+                result = subprocess.run(
+                    ["git", "-C", root, *args],
+                    capture_output=True,
+                    timeout=60,
+                )
+                return result.returncode, result.stdout
+            except (OSError, subprocess.SubprocessError):
+                return 1, b""
+
+        def file_digest(path: str) -> bytes:
+            try:
+                if os.path.getsize(path) < 5_000_000:
+                    with open(path, "rb") as source_file:
+                        return hashlib.sha256(source_file.read()).digest()
+                stat = os.stat(path)
+                return f"{stat.st_size}:{stat.st_mtime_ns}".encode("utf-8")
+            except OSError:
+                return b"?"
+
+        code, output = run_git("rev-parse", "--is-inside-work-tree")
+        if code == 0 and output.strip() == b"true":
+            exclusions = [":(exclude)" + item for item in (".forge", "sources", *sorted(skipped_files))]
+            digest.update(b"git")
+            digest.update(run_git("rev-parse", "HEAD")[1])
+            digest.update(run_git("diff", "HEAD", "--", ".", *exclusions)[1])
+            untracked = run_git("ls-files", "--others", "--exclude-standard", "-z", "--", ".", *exclusions)[1]
+            for encoded_name in sorted(item for item in untracked.split(b"\0") if item):
+                digest.update(encoded_name)
+                digest.update(file_digest(os.path.join(root, encoded_name.decode(errors="replace"))))
+            return digest.hexdigest()
+
+        digest.update(b"walk")
+        for dirpath, dirs, files in os.walk(root):
+            dirs[:] = sorted(item for item in dirs if item not in skipped_dirs)
+            for name in sorted(files):
+                if name in skipped_files or name.endswith((".tmp", ".pyc")):
+                    continue
+                path = os.path.join(dirpath, name)
+                digest.update(os.path.relpath(path, root).encode("utf-8"))
+                digest.update(file_digest(path))
+        return digest.hexdigest()
+
+    def sponsor_execution(
+        self,
+        queue_seed_id: str,
+        sponsor_id: str,
+        sponsor_role: str,
+        reason: str,
+    ) -> Dict[str, Any]:
+        """Record explicit human sponsorship for source-mutating WorkCell activity."""
+        execution = self._executions.get(f"wcx_{_safe_slug(queue_seed_id)}")
+        if not execution:
+            return {"status": "not_found", "queue_seed_id": queue_seed_id}
+        sponsor = str(sponsor_id or "").strip()
+        role = str(sponsor_role or "").strip().lower()
+        sponsorship_reason = str(reason or "").strip()
+        if not sponsor or role != "human" or not sponsorship_reason:
+            return {
+                "status": "blocked",
+                "queue_seed_id": queue_seed_id,
+                "error": "Source mutation requires an identified human sponsor and reason.",
+                "sponsorship": {"reason": "human_sponsorship_required"},
+            }
+        execution.sponsorship = {
+            "status": "active",
+            "sponsor_id": sponsor,
+            "sponsor_role": role,
+            "reason": sponsorship_reason,
+            "source_mutation": True,
+            "sponsored_at": _now(),
+        }
+        event = self._append_activity_event(
+            execution,
+            event_type="execution.sponsored",
+            status="active",
+            actor=sponsor,
+            message="Human sponsor authorized bounded source-changing work.",
+            metadata=execution.sponsorship,
+        )
+        workcell = self._workcells[execution.workcell_id]
+        self._write_runtime_state(workcell, execution)
+        self._save()
+        return {
+            "status": "sponsored",
+            "queue_seed_id": queue_seed_id,
+            "sponsorship": dict(execution.sponsorship),
+            "event": event,
+        }
+
     def control_execution(
         self,
         queue_seed_id: str,
@@ -911,13 +1157,42 @@ class WorkCellRegistry:
                 "cancel_requested",
             ),
             "reject": ({"ready", "running", "dispatched", "paused", "pause_requested", "awaiting_review"}, "returned"),
+            "hold": ({"ready", "running", "dispatched", "paused", "pause_requested", "awaiting_review", "returned"}, "held"),
         }
+        if action in {"approve", "reject", "hold"}:
+            sponsorship = execution.sponsorship or {}
+            if sponsorship.get("status") != "active" or actor != sponsorship.get("sponsor_id"):
+                return {
+                    "status": "blocked",
+                    "queue_seed_id": queue_seed_id,
+                    "error": "Accept, return, and hold decisions require the recorded human sponsor.",
+                    "sponsorship": sponsorship or {"reason": "human_sponsorship_required"},
+                }
         if action == "approve":
             if execution.verification_state != "verified":
                 return {
                     "status": "blocked",
                     "queue_seed_id": queue_seed_id,
                     "error": "Approval requires verified WorkCell evidence.",
+                }
+            forge_gate = self.evaluate_forge_completion_gate()
+            if not forge_gate["allowed"]:
+                event = self._append_activity_event(
+                    execution,
+                    event_type="completion.forge_blocked",
+                    status="blocked",
+                    actor=actor,
+                    message="Completion refused because the current Forge gate does not permit it.",
+                    metadata={"forge_gate": forge_gate},
+                )
+                self._write_runtime_state(self._workcells[execution.workcell_id], execution)
+                self._save()
+                return {
+                    "status": "blocked",
+                    "queue_seed_id": queue_seed_id,
+                    "error": "Completion requires a current passing Forge gate.",
+                    "forge_gate": forge_gate,
+                    "event": event,
                 }
             allowed, target = ({"awaiting_review", "ready", "running"}, "completed")
         elif action in transitions:
@@ -926,7 +1201,7 @@ class WorkCellRegistry:
             return {
                 "status": "invalid_action",
                 "queue_seed_id": queue_seed_id,
-                "error": "Supported actions: pause, resume, stop, cancel, approve, reject.",
+                "error": "Supported actions: pause, resume, stop, cancel, approve, reject, hold.",
             }
 
         previous_status = execution.status
@@ -947,6 +1222,7 @@ class WorkCellRegistry:
         decision_messages = {
             "approve": "Human accepted verified WorkCell completion.",
             "reject": "Human returned WorkCell for revision.",
+            "hold": "Human sponsor placed WorkCell execution on hold.",
         }
         event = self._append_activity_event(
             execution,
@@ -961,7 +1237,9 @@ class WorkCellRegistry:
                 "execution_job_id": current_job.get("job_id") if current_job else None,
                 "hard_cancellable": current_job.get("hard_cancellable") if current_job else False,
                 "verification_state": execution.verification_state,
-                "human_decision": action if action in {"approve", "reject"} else None,
+                "human_decision": action if action in {"approve", "reject", "hold"} else None,
+                "forge_gate": forge_gate if action == "approve" else None,
+                "sponsorship": dict(execution.sponsorship or {}),
             },
         )
         self._write_runtime_state(self._workcells[execution.workcell_id], execution)
@@ -1003,6 +1281,47 @@ class WorkCellRegistry:
             metadata=details,
         )
 
+    def record_custody_authorization(
+        self,
+        queue_seed_id: str,
+        authorization: Dict[str, Any],
+        actor: str = "srt1_custody_bridge",
+    ) -> Dict[str, Any]:
+        """Persist Custody's pending state without representing creator approval."""
+        execution = self._executions.get(f"wcx_{_safe_slug(queue_seed_id)}")
+        if not execution:
+            return {"status": "not_found", "queue_seed_id": queue_seed_id}
+        safe = {
+            "status": str(authorization.get("status") or "invalid_response"),
+            "request_id": str(authorization.get("request_id") or ""),
+            "authorization_id": str(authorization.get("authorization_id") or ""),
+            "creator_approval_required": True,
+            "recorded_at": _now(),
+        }
+        if safe["status"] != "pending_creator_approval":
+            return {
+                "status": "blocked",
+                "queue_seed_id": queue_seed_id,
+                "error": "Only a pending creator-approval response can be recorded.",
+            }
+        execution.custody_authorization = safe
+        event = self._append_activity_event(
+            execution,
+            event_type="custody.authorization_requested",
+            status="pending_creator_approval",
+            actor=actor,
+            message="Custody recorded the request; creator approval is still required.",
+            metadata=safe,
+        )
+        self._write_runtime_state(self._workcells[execution.workcell_id], execution)
+        self._save()
+        return {
+            "status": "pending_creator_approval",
+            "queue_seed_id": queue_seed_id,
+            "custody_authorization": dict(safe),
+            "event": event,
+        }
+
     def validate_execution_writes(
         self,
         queue_seed_id: str,
@@ -1027,6 +1346,18 @@ class WorkCellRegistry:
                 "allowed": False,
                 "approved_paths": [],
                 "violations": ["Persistent WorkCell not found"],
+            }
+
+        sponsorship = execution.sponsorship or {}
+        if sponsorship.get("status") != "active" or sponsorship.get("sponsor_role") != "human":
+            return {
+                "status": "blocked",
+                "queue_seed_id": queue_seed_id,
+                "workcell_execution_id": execution.workcell_execution_id,
+                "allowed": False,
+                "approved_paths": [],
+                "violations": [{"reason": "Human sponsorship is required before source mutation."}],
+                "sponsorship": {"reason": "human_sponsorship_required"},
             }
 
         repo_root = self.repo_path
@@ -1084,6 +1415,125 @@ class WorkCellRegistry:
             "allowed": allowed,
             "approved_paths": approved_paths,
             "violations": violations,
+        }
+
+    def authorize_execution_scope(
+        self,
+        queue_seed_id: str,
+        approved_paths: List[str],
+        authorized_by: str,
+        reason: str,
+    ) -> Dict[str, Any]:
+        """Replace a WorkCell's write scope with exact, human-authorized repo paths."""
+        execution = self._executions.get(f"wcx_{_safe_slug(queue_seed_id)}")
+        if not execution:
+            return {
+                "status": "not_found",
+                "queue_seed_id": queue_seed_id,
+                "allowed": False,
+                "error": "WorkCell execution not found",
+            }
+        workcell = self._workcells.get(execution.workcell_id)
+        if not workcell:
+            return {
+                "status": "not_found",
+                "queue_seed_id": queue_seed_id,
+                "allowed": False,
+                "error": "Persistent WorkCell not found",
+            }
+
+        actor = str(authorized_by or "").strip()
+        authorization_reason = str(reason or "").strip()
+        requested_paths = approved_paths or []
+        if not actor or not authorization_reason or not requested_paths:
+            return {
+                "status": "blocked",
+                "queue_seed_id": queue_seed_id,
+                "workcell_execution_id": execution.workcell_execution_id,
+                "allowed": False,
+                "error": "authorized_by, reason, and at least one approved path are required",
+            }
+
+        repo_root = os.path.realpath(self.repo_path)
+        restricted_roots = [
+            self._resolve_repo_path(path)
+            for path in workcell.restricted_paths
+            if path
+        ]
+        normalized_paths: List[str] = []
+        violations: List[Dict[str, str]] = []
+        for requested_path in requested_paths:
+            absolute_path = self._resolve_repo_path(requested_path)
+            try:
+                inside_repo = os.path.commonpath([repo_root, absolute_path]) == repo_root
+            except ValueError:
+                inside_repo = False
+            restricted = any(
+                absolute_path == root or absolute_path.startswith(root + os.sep)
+                for root in restricted_roots
+            )
+            if not inside_repo or absolute_path == repo_root or restricted:
+                violations.append({
+                    "path": str(requested_path),
+                    "reason": "Path is outside the repository or inside a restricted SRT-1 boundary",
+                })
+                continue
+            relative_path = os.path.relpath(absolute_path, repo_root).replace("\\", "/")
+            if relative_path not in normalized_paths:
+                normalized_paths.append(relative_path)
+
+        if violations or not normalized_paths:
+            return {
+                "status": "blocked",
+                "queue_seed_id": queue_seed_id,
+                "workcell_execution_id": execution.workcell_execution_id,
+                "allowed": False,
+                "violations": violations,
+            }
+
+        previous_paths = list(workcell.owned_paths or [])
+        execution.sponsorship = {
+            "status": "active",
+            "sponsor_id": actor,
+            "sponsor_role": "human",
+            "reason": authorization_reason,
+            "source_mutation": True,
+            "sponsored_at": _now(),
+        }
+        workcell.owned_paths = normalized_paths
+        workcell.updated_at = _now()
+        execution.updated_at = workcell.updated_at
+        os.makedirs(execution.package_path or os.path.join(self.registry_dir, queue_seed_id), exist_ok=True)
+        self._append_activity_event(
+            execution,
+            event_type="scope.authorized",
+            status="authorized",
+            actor=actor,
+            message="Human authority replaced the WorkCell's exact write scope.",
+            metadata={
+                "reason": authorization_reason,
+                "previous_paths": previous_paths,
+                "allowed_paths": normalized_paths,
+            },
+        )
+        self._write_filecells_json(workcell, execution)
+        self._write_workcell_md(workcell, execution)
+        execution.workspace = self._build_workspace_descriptor(workcell, execution)
+        self._write_workspace_json(workcell, execution)
+        execution.conversation = self._build_conversation_descriptor(workcell, execution)
+        self._write_conversation_json(workcell, execution)
+        self._touch_conversation_log(execution)
+        self._write_runtime_state(workcell, execution)
+        execution.package_status = self._build_package_status(execution)
+        self._write_runtime_state(workcell, execution)
+        self._save()
+        return {
+            "status": "authorized",
+            "queue_seed_id": queue_seed_id,
+            "workcell_execution_id": execution.workcell_execution_id,
+            "workcell_id": workcell.workcell_id,
+            "allowed": True,
+            "allowed_paths": normalized_paths,
         }
 
     def _activity_log_path(self, execution: WorkCellExecution) -> str:

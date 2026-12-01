@@ -1,0 +1,38 @@
+[
+  {
+    "name": "http-owner-secret-accepted",
+    "file": "srt1_platform/forge_activation.py",
+    "old": "if names & cls.SECRET_FIELDS or {name.lower() for name in names} & {\n            \"key\", \"owner_key\", \"forge_owner_key\"\n        }:",
+    "new": "if False:"
+  },
+  {
+    "name": "activated-draft-edit-allowed",
+    "file": "srt1_code_indexer/engine.py",
+    "old": "if specification.get(\"status\") != \"draft\" or specification.get(\"owner_approved\") is not False:",
+    "new": "if False and (specification.get(\"status\") != \"draft\" or specification.get(\"owner_approved\") is not False):"
+  },
+  {
+    "name": "dispatch-forge-authority-bypassed",
+    "file": "srt1_code_indexer/engine.py",
+    "old": "if not forge_authority.get(\"allowed\"):",
+    "new": "if False and not forge_authority.get(\"allowed\"):"
+  },
+  {
+    "name": "strict-forge-not-required",
+    "file": "srt1_platform/workcell.py",
+    "old": "if not state.get(\"strict\"):",
+    "new": "if False and not state.get(\"strict\"):"
+  },
+  {
+    "name": "unsigned-spec-accepted",
+    "file": "srt1_platform/workcell.py",
+    "old": "if not acknowledgement:",
+    "new": "if False and not acknowledgement:"
+  },
+  {
+    "name": "workcell-readiness-ignores-forge",
+    "file": "srt1_platform/pwa/experience.html",
+    "old": "const ready = Boolean(governanceAuthorized && pkgReady && allowed.length && session.enabled",
+    "new": "const ready = Boolean(pkgReady && allowed.length && session.enabled"
+  }
+]

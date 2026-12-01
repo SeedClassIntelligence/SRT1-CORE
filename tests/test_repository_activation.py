@@ -5,11 +5,119 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 from srt1_code_indexer import engine as engine_module
-from srt1_platform.repository_activation import RepositoryActivationRegistry
+from srt1_platform.repository_activation import (
+    RepositoryActivationRegistry,
+    RepositoryLimitError,
+    resolve_entitlement,
+)
 from srt1_platform.workcell import WorkCellRegistry
 
 
 class RepositoryActivationTests(unittest.TestCase):
+    def test_unknown_or_unverified_entitlement_fails_closed_to_core(self):
+        unknown = resolve_entitlement("founder-plus", verified=True)
+        unverified = resolve_entitlement("enterprise", verified=False)
+
+        for entitlement in (unknown, unverified):
+            self.assertEqual(entitlement.plan, "core")
+            self.assertEqual(entitlement.max_repositories, 1)
+            self.assertFalse(entitlement.multi_project)
+            self.assertIn("forge_governance", entitlement.capabilities)
+            self.assertIn("mobile_review", entitlement.capabilities)
+            self.assertNotIn("custody_core", entitlement.capabilities)
+
+    def test_pro_and_enterprise_inherit_core_without_removing_baseline_features(self):
+        core = resolve_entitlement("free", verified=True)
+        pro = resolve_entitlement("pro", verified=True)
+        enterprise = resolve_entitlement("enterprise", verified=True)
+
+        self.assertEqual(core.plan, "core")
+        self.assertTrue(set(core.capabilities).issubset(pro.capabilities))
+        self.assertTrue(set(pro.capabilities).issubset(enterprise.capabilities))
+        self.assertTrue(pro.multi_project)
+        self.assertIn("custody_core", enterprise.capabilities)
+        self.assertNotIn("custody_core", pro.capabilities)
+
+    def test_registry_derives_limit_from_verified_entitlement(self):
+        with tempfile.TemporaryDirectory() as state_root, \
+             tempfile.TemporaryDirectory() as first_repo, \
+             tempfile.TemporaryDirectory() as second_repo:
+            registry = RepositoryActivationRegistry(
+                state_dir=str(Path(state_root) / ".srt1" / "repositories"),
+                plan="enterprise",
+                entitlement_verified=False,
+            )
+            registry.register_path(first_repo)
+            with self.assertRaises(RepositoryLimitError):
+                registry.register_path(second_repo)
+
+            entitlement = registry.summary()["entitlement"]
+
+        self.assertEqual(entitlement["plan"], "core")
+        self.assertEqual(entitlement["requested_plan"], "enterprise")
+        self.assertFalse(entitlement["verified"])
+
+    def test_free_registry_allows_one_repository_and_rejects_a_second(self):
+        with tempfile.TemporaryDirectory() as state_root, \
+             tempfile.TemporaryDirectory() as first_repo, \
+             tempfile.TemporaryDirectory() as second_repo:
+            registry = RepositoryActivationRegistry(
+                state_dir=str(Path(state_root) / ".srt1" / "repositories")
+            )
+            first = registry.register_path(first_repo)
+            same = registry.register_path(first_repo)
+
+            with self.assertRaises(RepositoryLimitError) as raised:
+                registry.register_path(second_repo)
+
+            summary = registry.summary()
+
+        self.assertEqual(first.repo_id, same.repo_id)
+        self.assertEqual(summary["count"], 1)
+        self.assertEqual(summary["entitlement"]["plan"], "core")
+        self.assertEqual(summary["entitlement"]["max_repositories"], 1)
+        self.assertEqual(summary["entitlement"]["remaining_repositories"], 0)
+        self.assertEqual(raised.exception.to_dict()["code"], "repository_limit_reached")
+
+    def test_multi_project_entitlement_allows_additional_repositories(self):
+        with tempfile.TemporaryDirectory() as state_root, \
+             tempfile.TemporaryDirectory() as first_repo, \
+             tempfile.TemporaryDirectory() as second_repo:
+            registry = RepositoryActivationRegistry(
+                state_dir=str(Path(state_root) / ".srt1" / "repositories"),
+                max_repositories=15,
+                plan="pro",
+            )
+            registry.register_path(first_repo)
+            registry.register_path(second_repo)
+            summary = registry.summary()
+
+        self.assertEqual(summary["count"], 2)
+        self.assertEqual(summary["entitlement"]["plan"], "pro")
+        self.assertEqual(summary["entitlement"]["remaining_repositories"], 13)
+
+    def test_engine_reports_free_limit_without_registering_second_repository(self):
+        with tempfile.TemporaryDirectory() as active_repo, tempfile.TemporaryDirectory() as other_repo:
+            engine = engine_module.SRT1Engine.__new__(engine_module.SRT1Engine)
+            engine.repo_path = active_repo
+            engine.port = 7499
+            engine.manifest = {
+                "integrity": {"manifest_hash": "manifest_active"},
+                "file_manifest": [{"file_path": "src/app.py"}],
+            }
+            engine.repository_registry = RepositoryActivationRegistry(
+                state_dir=str(Path(active_repo) / ".srt1" / "repositories")
+            )
+            engine.workcell_registry = WorkCellRegistry(repo_path=active_repo)
+            engine.workcell_registry.populate_from_manifest(engine.manifest)
+            engine._refresh_repository_activation()
+
+            rejected = engine._register_repository_path(other_repo)
+
+        self.assertEqual(rejected["status"], "limit_reached")
+        self.assertEqual(rejected["entitlement"]["code"], "repository_limit_reached")
+        self.assertEqual(len(rejected["repositories"]), 1)
+
     def test_register_current_generates_routing_intelligence_from_manifest(self):
         with tempfile.TemporaryDirectory() as repo:
             Path(repo, "AGENTS.md").write_text(
@@ -174,7 +282,9 @@ class RepositoryActivationTests(unittest.TestCase):
                 "file_manifest": [{"file_path": "src/app.py"}],
             }
             engine.repository_registry = RepositoryActivationRegistry(
-                state_dir=str(Path(active_repo) / ".srt1" / "repositories")
+                state_dir=str(Path(active_repo) / ".srt1" / "repositories"),
+                max_repositories=15,
+                plan="pro",
             )
             engine.workcell_registry = WorkCellRegistry(repo_path=active_repo)
             engine.workcell_registry.populate_from_manifest(engine.manifest)
@@ -202,7 +312,9 @@ class RepositoryActivationTests(unittest.TestCase):
                 "file_manifest": [{"file_path": "src/app.py"}],
             }
             engine.repository_registry = RepositoryActivationRegistry(
-                state_dir=str(Path(active_repo) / ".srt1" / "repositories")
+                state_dir=str(Path(active_repo) / ".srt1" / "repositories"),
+                max_repositories=15,
+                plan="pro",
             )
             engine.workcell_registry = WorkCellRegistry(repo_path=active_repo)
             engine.workcell_registry.populate_from_manifest(engine.manifest)
@@ -236,7 +348,9 @@ class RepositoryActivationTests(unittest.TestCase):
                 "file_manifest": [{"file_path": "src/app.py"}],
             }
             engine.repository_registry = RepositoryActivationRegistry(
-                state_dir=str(Path(active_repo) / ".srt1" / "repositories")
+                state_dir=str(Path(active_repo) / ".srt1" / "repositories"),
+                max_repositories=15,
+                plan="pro",
             )
             engine.workcell_registry = WorkCellRegistry(repo_path=active_repo)
             engine.workcell_registry.populate_from_manifest(engine.manifest)
@@ -260,7 +374,9 @@ class RepositoryActivationTests(unittest.TestCase):
                 "file_manifest": [{"file_path": "src/app.py"}],
             }
             engine.repository_registry = RepositoryActivationRegistry(
-                state_dir=str(Path(active_repo) / ".srt1" / "repositories")
+                state_dir=str(Path(active_repo) / ".srt1" / "repositories"),
+                max_repositories=15,
+                plan="pro",
             )
             engine.workcell_registry = WorkCellRegistry(repo_path=active_repo)
             engine.workcell_registry.populate_from_manifest(engine.manifest)

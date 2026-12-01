@@ -129,3 +129,8 @@ scia_ui_system_skill_v_1.md
 srt1_platform/audit_ledger.py
 srt1_platform/governance_monitor.py
 srt1_platform/consistency_auditor.py
+.forge/last-gate.json
+.forge/hook-state.json
+.forge/lock
+.forge/*.tmp
+forge.json.*.tmp

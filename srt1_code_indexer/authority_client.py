@@ -126,6 +126,7 @@ class ProvenanceRecord:
 
     def to_dict(self) -> Dict[str, Any]:
         return {
+            **({"seed_signature": self.seed_signature} if hasattr(self, "seed_signature") else {}),
             "signature_id": self.signature_id,
             "operation_type": self.operation_type,
             "timestamp": self.timestamp,
@@ -543,6 +544,9 @@ class AuthorityClient:
                 or seed_signature.get("authority")
             ),
         )
+
+        if operation_type == "commit.attribution" and seed_signature:
+            record.seed_signature = dict(seed_signature)
 
         if not record.signature_id:
             raise RuntimeError("Authority response did not include a signature_id")

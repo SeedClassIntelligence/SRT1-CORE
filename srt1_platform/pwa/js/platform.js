@@ -38,23 +38,16 @@
     last_login_at: new Date().toISOString(),
   };
 
-  const DEMO_LICENSES = [
-    { id: 1, key: 'SRT1-PRO-DEMO-A1B2-C3D4-E5F6', tier: 'pro',        status: 'active',   activations: 1, max_activations: 3,  created_at: '2026-02-10T10:00:00Z', last_used_at: '2026-03-15T08:00:00Z', download_count: 4 },
-    { id: 2, key: 'SRT1-ENT-DEMO-G7H8-I9J0-K1L2', tier: 'enterprise', status: 'active',   activations: 3, max_activations: 10, created_at: '2026-01-20T14:00:00Z', last_used_at: '2026-03-14T12:00:00Z', download_count: 11 },
-    { id: 3, key: 'SRT1-FREE-DEMO-M3N4-O5P6-Q7R8', tier: 'free',      status: 'revoked',  activations: 0, max_activations: 1,  created_at: '2026-01-05T09:00:00Z', last_used_at: null,                    download_count: 0 },
-  ];
+  const DEMO_LICENSES = [];
 
   const DEMO_DASH = {
-    plan: 'pro',
-    active_licenses: 2,
-    total_downloads: 15,
+    plan: 'free',
+    active_licenses: 0,
+    total_downloads: 0,
     api_calls_this_month: 128,
     team_members: 1,
     licenses: DEMO_LICENSES,
-    recent_activity: [
-      { action: 'License activated', detail: 'SRT1-PRO-DEMO-…', ts: '2026-03-15T08:00:00Z' },
-      { action: 'Download recorded', detail: 'srt1-v2.0.tar.gz', ts: '2026-03-14T12:00:00Z' },
-    ],
+    recent_activity: [],
   };
 
   const DEMO_USAGE = {
@@ -76,8 +69,8 @@
   };
 
   const DEMO_SUBSCRIPTION = {
-    plan: 'pro',
-    status: 'active',
+    plan: 'free',
+    status: 'not_subscribed',
     interval: 'monthly',
     current_period_start: '2026-03-01T00:00:00Z',
     current_period_end:   '2026-04-01T00:00:00Z',
@@ -92,7 +85,7 @@
     localStorage.setItem(STORAGE.DEMO, '1');
     setTokens(DEMO_TOKEN, DEMO_TOKEN);
     const userRole = role || 'consumer';
-    const plan = userRole === 'developer' ? 'pro' : 'free';
+    const plan = 'free';
     const user = { ...DEMO_USER, name: name || DEMO_USER.name, email: email || DEMO_USER.email, role: userRole, active_plan: plan };
     localStorage.setItem(STORAGE.USER, JSON.stringify(user));
     return user;
@@ -126,7 +119,7 @@
     if (p === '/users/me/developer-dashboard')
       return Promise.resolve(_mockResponse(DEMO_DASH));
     if (p === '/users/me/consumer-dashboard')
-      return Promise.resolve(_mockResponse({ plan: 'pro', seeds_used: 47, seeds_limit: 500, recent_seeds: [] }));
+      return Promise.resolve(_mockResponse({ plan: 'free', seeds_used: 1, seeds_limit: 10, recent_seeds: [] }));
 
     // Usage
     if (p === '/usage/' || p === '/usage')
@@ -136,7 +129,7 @@
     if (p === '/subscriptions/' || p === '/subscriptions')
       return Promise.resolve(_mockResponse(DEMO_SUBSCRIPTION));
     if (p === '/subscriptions/checkout' && method === 'POST')
-      return Promise.resolve(_mockResponse({ checkout_url: '#demo-checkout' }));
+      return Promise.resolve(_mockResponse({ detail: 'Stripe checkout is not configured in demo mode.' }, 503));
     if (p === '/subscriptions/portal')
       return Promise.resolve(_mockResponse({ portal_url: '#demo-portal' }));
 
@@ -150,7 +143,7 @@
 
     // Licenses
     if (p === '/licenses/generate' && method === 'POST')
-      return Promise.resolve(_mockResponse({ id: 99, key: 'SRT1-PRO-DEMO-' + Math.random().toString(36).slice(2,6).toUpperCase() + '-XXXX-YYYY', tier: 'pro', status: 'active', activations: 0, max_activations: 3, created_at: new Date().toISOString(), download_count: 0 }, 201));
+      return Promise.resolve(_mockResponse({ detail: 'License issuance requires the private Stripe entitlement service.' }, 503));
     if (p.startsWith('/licenses') && method === 'DELETE')
       return Promise.resolve(_mockResponse({ ok: true }));
     if (p.startsWith('/licenses'))
