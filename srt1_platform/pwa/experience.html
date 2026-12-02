@@ -1332,7 +1332,7 @@ async function postJson(path, body = {}) {
 
 function projectDisplayName(summary = latestSummary) {
   const activation = summary.repository_activation || {};
-  return activation.active_repository?.name || 'SRT-1 Core';
+  return summary.repo || activation.active_repository?.name || 'SRT-1 Core';
 }
 
 function chooseActiveWork(work = latestWork) {
@@ -2261,7 +2261,7 @@ function renderStarterGateway(summary = latestSummary) {
 }
 
 function renderUnderstandingProgress(record = {}, port = '') {
-  thread.innerHTML = '';
+  thread.querySelector('.onboarding-stage')?.remove();
   hideRepoIntelligenceRail();
   missionBar.style.display = 'flex';
   document.querySelector('.conversation').classList.remove('starter-mode');
@@ -2744,8 +2744,8 @@ async function handleIntent(text) {
     await converseAboutProject(text);
     return;
   }
-  if (pendingRepositoryActivation && (asksAboutSelectedProject || asksAboutUpload)) {
-    addSystemMessage(`I am still reading "${pendingRepositoryActivation.name || 'the selected project'}". I will describe what is actually there as soon as Repository Understanding returns; I will not substitute details from the previous project.`);
+  if (pendingRepositoryActivation && !['connect', 'inspect'].includes(intent)) {
+    addSystemMessage(`I have not verified "${pendingRepositoryActivation.name || 'the selected project'}" yet. I won't use the previous project for this request.`);
     return;
   }
 
@@ -3175,7 +3175,7 @@ function repositoryRecordFrom(result = {}, repoId = '') {
   if (result.registered_repository) return result.registered_repository;
   const repositories = result.repositories || [];
   return repositories.find(repo => repo.repo_id === repoId)
-    || result.active_repository
+    || (!repoId ? result.active_repository : null)
     || {};
 }
 
@@ -3291,11 +3291,17 @@ async function waitForRepositoryUnderstanding(port, record = {}) {
         const summary = await summaryResponse.json();
         const synopsisData = await synopsisResponse.json();
         const files = Number(synopsisData.files || summary.files_indexed || 0);
-        if (synopsisData.synopsis) {
+        if (record.repo_id && summary.repo_id && summary.repo_id !== record.repo_id) {
+          addSystemMessage('This runtime belongs to a different repository. I did not open it as the selected project.');
+          return;
+        }
+        if (summary.repo_id && synopsisData.repo_id === summary.repo_id
+            && summary.manifest_hash && synopsisData.manifest_hash === summary.manifest_hash
+            && synopsisData.synopsis) {
           API = origin;
           activeQueueSeedId = null;
           latestRepositoryUnderstanding = {
-            repoId: record.repo_id || '',
+            repoId: summary.repo_id,
             name: synopsisData.repo || record.name || 'Project',
             port,
             summary,
@@ -3309,12 +3315,18 @@ async function waitForRepositoryUnderstanding(port, record = {}) {
             window.location.assign(repositoryRuntimeUrl(port, record));
             return;
           }
+          const workspace = new URL(window.location.href);
+          workspace.searchParams.delete('start');
+          workspace.searchParams.delete('new');
+          workspace.searchParams.set('ready', '1');
+          workspace.searchParams.set('repo', summary.repo_id);
+          workspace.searchParams.set('name', latestRepositoryUnderstanding.name);
+          window.history.replaceState(null, '', workspace);
           const controlRoomLink = document.querySelector('a[href="dashboard.html"]');
           if (controlRoomLink) controlRoomLink.href = `${origin}/dashboard.html`;
           await loadWorkspace({ preserveThread: true });
           const hasSource = files > 0;
           updateRepoIntelligenceRail(latestRepositoryUnderstanding);
-          thread.innerHTML = '';
           addSystemMessage(hasSource
             ? `${latestRepositoryUnderstanding.name} is ready. ${synopsisPreview(synopsisData.synopsis)}`
             : `I inspected "${latestRepositoryUnderstanding.name}", but this may not be the project root. ${synopsisPreview(synopsisData.synopsis)} Choose the folder that contains the actual project files and I will analyze that instead.`, {
@@ -3736,18 +3748,20 @@ async function chooseFolder() {
       addSystemMessage('No folder was selected. We stayed in this workspace.');
       return;
     }
-    await loadWorkspace({ preserveThread: true });
-    showRepositoryRegistration(result, 'Selected local folder');
+    const record = repositoryRecordFrom(result);
+    if (!record.repo_id) throw new Error('The folder picker did not return a registered project.');
+    addSystemMessage(`I registered "${record.name || 'the selected folder'}". I am opening that project now.`);
+    await launchProject(record.repo_id, record);
   } catch (error) {
     addSystemMessage(error.message || 'Folder chooser is unavailable. Paste the folder path instead.');
     pathEntry.classList.add('open');
   }
 }
 
-async function launchProject(repoId) {
+async function launchProject(repoId, selectedRecord = null) {
   if (!repoId) return;
-  addUserMessage('Launch project runtime');
-  const prelaunchRecord = latestRepositories.find(repo => repo.repo_id === repoId) || { repo_id: repoId, name: 'the selected project' };
+  if (!selectedRecord) addUserMessage('Launch project runtime');
+  const prelaunchRecord = selectedRecord || latestRepositories.find(repo => repo.repo_id === repoId) || { repo_id: repoId, name: 'the selected project' };
   pendingRepositoryActivation = { repoId, name: prelaunchRecord.name || 'the selected project' };
   starterGatewayOpen = false;
   latestRepositoryUnderstanding = null;
@@ -3756,7 +3770,7 @@ async function launchProject(repoId) {
   renderUnderstandingProgress(prelaunchRecord, '');
   try {
     const result = await postJson('/api/v1/repositories/launch', { repo_id: repoId });
-    const record = repositoryRecordFrom(result, repoId);
+    const record = { ...prelaunchRecord, ...repositoryRecordFrom(result, repoId), repo_id: repoId };
     pendingRepositoryActivation = { repoId, name: record.name || 'the selected project' };
     starterGatewayOpen = false;
     if (result.runtime_port) {
@@ -3769,7 +3783,6 @@ async function launchProject(repoId) {
     latestRepositoryUnderstanding = null;
     activeQueueSeedId = null;
     latestWork = { executions: [] };
-    renderUnderstandingProgress(record, result.runtime_port || '');
     addContextCard({
       title: result.status === 'ready' ? 'Project already running' : 'Project runtime launching',
       meta: record.name || 'Project',
@@ -3787,14 +3800,9 @@ async function launchProject(repoId) {
           ]
         : []
     });
-    if (!result.runtime_port) return;
-    if (['ready', 'running'].includes(result.status) && Number(result.runtime_port) !== Number(window.location.port)) {
-      window.location.assign(repositoryRuntimeUrl(result.runtime_port, record));
-      return;
-    }
+    if (!result.runtime_port) throw new Error('The project runtime did not return a port.');
     await waitForRepositoryUnderstanding(result.runtime_port, record);
   } catch (error) {
-    pendingRepositoryActivation = null;
     addSystemMessage(error.message || 'Project runtime launch failed.');
   }
 }

@@ -100,6 +100,7 @@ try:
     from srt1_platform.repository_activation import (
         RepositoryActivationRegistry,
         RepositoryLimitError,
+        _repo_id_for_path,
         resolve_entitlement,
     )
     from srt1_platform.project_foundry import (
@@ -125,6 +126,7 @@ except ImportError:
     RepositoryActivationRegistry = None
     RepositoryLimitError = ValueError
     resolve_entitlement = None
+    _repo_id_for_path = None
     LocalRepositoryProvider = None
     ProjectCreationRequest = None
     ProjectFoundry = None
@@ -6011,6 +6013,7 @@ class SRT1Engine:
 
                     self._json({
                         "repo": os.path.basename(engine.repo_path),
+                        "repo_id": _repo_id_for_path(engine.repo_path) if _repo_id_for_path else "",
                         "product": f"SRT-1 v{engine._SRT1_VERSION}",
                         "manifest_hash": manifest_hash,
                         "manifest_freshness": "fresh" if manifest_hash else "unknown",
@@ -6147,6 +6150,8 @@ class SRT1Engine:
                     self._json({
                         "synopsis": engine.synopsis,
                         "repo": os.path.basename(engine.repo_path),
+                        "repo_id": _repo_id_for_path(engine.repo_path) if _repo_id_for_path else "",
+                        "manifest_hash": engine.manifest.get("integrity", {}).get("manifest_hash", ""),
                         "files": len(engine.manifest.get("file_manifest", [])),
                         "symbols": sum(len(s) for s in engine.symbol_table.values()),
                         "call_chains": len(engine.call_graph),

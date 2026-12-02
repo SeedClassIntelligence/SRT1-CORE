@@ -264,6 +264,15 @@
       "by": "project_owner",
       "at": "2026-12-01T17:53:00Z",
       "sig": "87f13850641e0c83794611df8687a38116aafb802ed86dec3066253373e44bb3"
+    },
+    {
+      "id": "A28",
+      "kind": "spec",
+      "ref": "dcafca2434af",
+      "note": "Reviewed and approved the current SRT-1 capability specification.",
+      "by": "project_owner",
+      "at": "2026-12-02T03:36:09Z",
+      "sig": "7522800ceddfc68ce78eeef6760042fb55d505d19eab9856d6a0bafd4e449e2a"
     }
   ],
   "capabilities": {
@@ -361,6 +370,31 @@
         },
         {
           "at": "2026-12-01T18:27:20Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.008s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T20:57:51Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.040s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:03:40Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.005s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:04:46Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.006s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:36:57Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.060s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:38:25Z",
           "exit": 0,
           "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.008s\n\nOK\n"
         }
@@ -1582,6 +1616,31 @@
           "at": "2026-12-01T18:27:21Z",
           "exit": 0,
           "tail": "..\n----------------------------------------------------------------------\nRan 2 tests in 0.268s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T20:57:53Z",
+          "exit": 0,
+          "tail": "..\n----------------------------------------------------------------------\nRan 2 tests in 0.370s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:03:42Z",
+          "exit": 0,
+          "tail": "..\n----------------------------------------------------------------------\nRan 2 tests in 0.568s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:04:48Z",
+          "exit": 0,
+          "tail": "..\n----------------------------------------------------------------------\nRan 2 tests in 0.398s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:36:58Z",
+          "exit": 0,
+          "tail": "..\n----------------------------------------------------------------------\nRan 2 tests in 0.269s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:38:27Z",
+          "exit": 0,
+          "tail": "..\n----------------------------------------------------------------------\nRan 2 tests in 0.339s\n\nOK\n"
         }
       ],
       "required": true,
@@ -2080,6 +2139,31 @@
           "at": "2026-12-01T18:27:23Z",
           "exit": 0,
           "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.184s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T20:57:55Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.531s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:03:46Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 1.482s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:04:50Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.348s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:37:00Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.179s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:38:30Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.204s\n\nOK\n"
         }
       ],
       "required": true,
@@ -2529,6 +2613,31 @@
           "at": "2026-12-01T18:27:23Z",
           "exit": 0,
           "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.003s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T20:57:56Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.003s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:03:47Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.004s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:04:51Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.008s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:37:00Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.004s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:38:30Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.005s\n\nOK\n"
         }
       ],
       "required": true,
@@ -3067,6 +3176,31 @@
           "at": "2026-12-01T18:27:24Z",
           "exit": 0,
           "tail": "INFO:srt1.seeds:\\U0001f331 Seed planted: 'Help creators build governed software from anywher...' (ID: seed_0001_99edc999, source: project_foundry)\n..\n----------------------------------------------------------------------\nRan 2 tests in 0.164s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T20:58:00Z",
+          "exit": 0,
+          "tail": "INFO:srt1.seeds:\\U0001f331 Seed planted: 'Help creators build governed software from anywher...' (ID: seed_0001_99edc999, source: project_foundry)\n..\n----------------------------------------------------------------------\nRan 2 tests in 1.597s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:03:50Z",
+          "exit": 0,
+          "tail": "INFO:srt1.seeds:\\U0001f331 Seed planted: 'Help creators build governed software from anywher...' (ID: seed_0001_99edc999, source: project_foundry)\n..\n----------------------------------------------------------------------\nRan 2 tests in 0.325s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:04:52Z",
+          "exit": 0,
+          "tail": "INFO:srt1.seeds:\\U0001f331 Seed planted: 'Help creators build governed software from anywher...' (ID: seed_0001_99edc999, source: project_foundry)\n..\n----------------------------------------------------------------------\nRan 2 tests in 0.324s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:37:02Z",
+          "exit": 0,
+          "tail": "INFO:srt1.seeds:\\U0001f331 Seed planted: 'Help creators build governed software from anywher...' (ID: seed_0001_99edc999, source: project_foundry)\n..\n----------------------------------------------------------------------\nRan 2 tests in 0.168s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:38:31Z",
+          "exit": 0,
+          "tail": "INFO:srt1.seeds:\\U0001f331 Seed planted: 'Help creators build governed software from anywher...' (ID: seed_0001_99edc999, source: project_foundry)\n..\n----------------------------------------------------------------------\nRan 2 tests in 0.279s\n\nOK\n"
         }
       ],
       "required": true,
@@ -3535,6 +3669,31 @@
           "at": "2026-12-01T18:27:25Z",
           "exit": 0,
           "tail": "INFO:srt1.seeds:\\U0001f331 Seed planted: 'Give creators a governed way to build and release ...' (ID: seed_0001_ccd6a423, source: project_foundry)\n.\n----------------------------------------------------------------------\nRan 1 test in 0.181s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T20:58:04Z",
+          "exit": 0,
+          "tail": "INFO:srt1.seeds:\\U0001f331 Seed planted: 'Give creators a governed way to build and release ...' (ID: seed_0001_ccd6a423, source: project_foundry)\n.\n----------------------------------------------------------------------\nRan 1 test in 0.344s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:03:51Z",
+          "exit": 0,
+          "tail": "INFO:srt1.seeds:\\U0001f331 Seed planted: 'Give creators a governed way to build and release ...' (ID: seed_0001_ccd6a423, source: project_foundry)\n.\n----------------------------------------------------------------------\nRan 1 test in 0.441s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:04:53Z",
+          "exit": 0,
+          "tail": "INFO:srt1.seeds:\\U0001f331 Seed planted: 'Give creators a governed way to build and release ...' (ID: seed_0001_ccd6a423, source: project_foundry)\n.\n----------------------------------------------------------------------\nRan 1 test in 0.221s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:37:03Z",
+          "exit": 0,
+          "tail": "INFO:srt1.seeds:\\U0001f331 Seed planted: 'Give creators a governed way to build and release ...' (ID: seed_0001_ccd6a423, source: project_foundry)\n.\n----------------------------------------------------------------------\nRan 1 test in 0.219s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:38:33Z",
+          "exit": 0,
+          "tail": "INFO:srt1.seeds:\\U0001f331 Seed planted: 'Give creators a governed way to build and release ...' (ID: seed_0001_ccd6a423, source: project_foundry)\n.\n----------------------------------------------------------------------\nRan 1 test in 0.257s\n\nOK\n"
         }
       ],
       "required": true,
@@ -3988,6 +4147,31 @@
           "at": "2026-12-01T18:27:26Z",
           "exit": 0,
           "tail": "INFO:srt1.seeds:\ud83c\udf31 Seed planted: 'Build a creator-controlled studio....' (ID: seed_0001_4bea60d4, source: project_foundry)\n.\n----------------------------------------------------------------------\nRan 1 test in 0.183s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T20:58:06Z",
+          "exit": 0,
+          "tail": "INFO:srt1.seeds:\ud83c\udf31 Seed planted: 'Build a creator-controlled studio....' (ID: seed_0001_4bea60d4, source: project_foundry)\n.\n----------------------------------------------------------------------\nRan 1 test in 0.819s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:03:53Z",
+          "exit": 0,
+          "tail": "INFO:srt1.seeds:\ud83c\udf31 Seed planted: 'Build a creator-controlled studio....' (ID: seed_0001_4bea60d4, source: project_foundry)\n.\n----------------------------------------------------------------------\nRan 1 test in 0.372s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:04:56Z",
+          "exit": 0,
+          "tail": "INFO:srt1.seeds:\ud83c\udf31 Seed planted: 'Build a creator-controlled studio....' (ID: seed_0001_4bea60d4, source: project_foundry)\n.\n----------------------------------------------------------------------\nRan 1 test in 0.314s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:37:05Z",
+          "exit": 0,
+          "tail": "INFO:srt1.seeds:\ud83c\udf31 Seed planted: 'Build a creator-controlled studio....' (ID: seed_0001_4bea60d4, source: project_foundry)\n.\n----------------------------------------------------------------------\nRan 1 test in 0.212s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:38:36Z",
+          "exit": 0,
+          "tail": "INFO:srt1.seeds:\ud83c\udf31 Seed planted: 'Build a creator-controlled studio....' (ID: seed_0001_4bea60d4, source: project_foundry)\n.\n----------------------------------------------------------------------\nRan 1 test in 0.468s\n\nOK\n"
         }
       ],
       "required": true,
@@ -4421,6 +4605,31 @@
           "at": "2026-12-01T18:27:30Z",
           "exit": 0,
           "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 2.934s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T20:58:11Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 3.902s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:03:59Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 4.286s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:05:03Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 5.315s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:37:12Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 4.400s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:38:43Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 5.518s\n\nOK\n"
         }
       ],
       "required": true,
@@ -4839,6 +5048,31 @@
           "at": "2026-12-01T18:27:31Z",
           "exit": 0,
           "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.013s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T20:58:12Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.013s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:04:00Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.012s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:05:05Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.012s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:37:12Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.054s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:38:45Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.016s\n\nOK\n"
         }
       ],
       "required": true,
@@ -5247,6 +5481,31 @@
           "at": "2026-12-01T18:27:32Z",
           "exit": 0,
           "tail": "INFO:srt1.seeds:\ud83c\udf31 Seed planted: 'Build governed software....' (ID: seed_0001_dd2b4fd8, source: project_foundry)\n.\n----------------------------------------------------------------------\nRan 1 test in 0.226s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T20:58:13Z",
+          "exit": 0,
+          "tail": "INFO:srt1.seeds:\ud83c\udf31 Seed planted: 'Build governed software....' (ID: seed_0001_dd2b4fd8, source: project_foundry)\n.\n----------------------------------------------------------------------\nRan 1 test in 0.342s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:04:02Z",
+          "exit": 0,
+          "tail": "INFO:srt1.seeds:\ud83c\udf31 Seed planted: 'Build governed software....' (ID: seed_0001_dd2b4fd8, source: project_foundry)\n.\n----------------------------------------------------------------------\nRan 1 test in 0.277s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:05:10Z",
+          "exit": 0,
+          "tail": "INFO:srt1.seeds:\ud83c\udf31 Seed planted: 'Build governed software....' (ID: seed_0001_dd2b4fd8, source: project_foundry)\n.\n----------------------------------------------------------------------\nRan 1 test in 1.066s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:37:14Z",
+          "exit": 0,
+          "tail": "INFO:srt1.seeds:\ud83c\udf31 Seed planted: 'Build governed software....' (ID: seed_0001_dd2b4fd8, source: project_foundry)\n.\n----------------------------------------------------------------------\nRan 1 test in 0.623s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:38:49Z",
+          "exit": 0,
+          "tail": "INFO:srt1.seeds:\ud83c\udf31 Seed planted: 'Build governed software....' (ID: seed_0001_dd2b4fd8, source: project_foundry)\n.\n----------------------------------------------------------------------\nRan 1 test in 0.581s\n\nOK\n"
         }
       ],
       "required": true,
@@ -5621,6 +5880,31 @@
           "at": "2026-12-01T18:27:38Z",
           "exit": 0,
           "tail": "..\n----------------------------------------------------------------------\nRan 2 tests in 4.684s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T20:58:21Z",
+          "exit": 0,
+          "tail": "..\n----------------------------------------------------------------------\nRan 2 tests in 6.239s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:04:13Z",
+          "exit": 0,
+          "tail": "..\n----------------------------------------------------------------------\nRan 2 tests in 8.314s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:05:26Z",
+          "exit": 0,
+          "tail": "..\n----------------------------------------------------------------------\nRan 2 tests in 10.300s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:37:20Z",
+          "exit": 0,
+          "tail": "..\n----------------------------------------------------------------------\nRan 2 tests in 4.228s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:38:59Z",
+          "exit": 0,
+          "tail": "..\n----------------------------------------------------------------------\nRan 2 tests in 7.216s\n\nOK\n"
         }
       ],
       "required": true,
@@ -6037,6 +6321,31 @@
           "at": "2026-12-01T18:27:39Z",
           "exit": 0,
           "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.018s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T20:58:22Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.012s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:04:16Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.018s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:05:28Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.016s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:37:22Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.012s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:39:08Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.019s\n\nOK\n"
         }
       ],
       "required": true,
@@ -6419,6 +6728,31 @@
           "at": "2026-12-01T18:27:41Z",
           "exit": 0,
           "tail": "..\n----------------------------------------------------------------------\nRan 2 tests in 1.782s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T20:58:25Z",
+          "exit": 0,
+          "tail": "..\n----------------------------------------------------------------------\nRan 2 tests in 2.426s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:04:25Z",
+          "exit": 0,
+          "tail": "..\n----------------------------------------------------------------------\nRan 2 tests in 8.558s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:05:32Z",
+          "exit": 0,
+          "tail": "..\n----------------------------------------------------------------------\nRan 2 tests in 3.432s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:37:25Z",
+          "exit": 0,
+          "tail": "..\n----------------------------------------------------------------------\nRan 2 tests in 2.095s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:39:11Z",
+          "exit": 0,
+          "tail": "..\n----------------------------------------------------------------------\nRan 2 tests in 2.035s\n\nOK\n"
         }
       ],
       "retrofit": true,
@@ -6744,6 +7078,31 @@
           "at": "2026-12-01T18:27:43Z",
           "exit": 0,
           "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 1.580s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T20:58:27Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 1.088s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:04:29Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 1.128s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:05:35Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 1.266s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:37:36Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 3.268s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:39:13Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 1.148s\n\nOK\n"
         }
       ],
       "retrofit": true,
@@ -7106,6 +7465,31 @@
           "at": "2026-12-01T18:27:44Z",
           "exit": 0,
           "tail": "INFO:srt1_code_indexer.srt:[SRT] Seed planted: seed_6e516d7dfd69 | Task: Authorized middleware task...\nINFO:srt1_middleware:Task seed planted: Authorized middleware task\n.\n----------------------------------------------------------------------\nRan 1 test in 0.060s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T20:58:28Z",
+          "exit": 0,
+          "tail": "INFO:srt1_code_indexer.srt:[SRT] Seed planted: seed_802dc43e7e8b | Task: Authorized middleware task...\nINFO:srt1_middleware:Task seed planted: Authorized middleware task\n.\n----------------------------------------------------------------------\nRan 1 test in 0.045s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:04:30Z",
+          "exit": 0,
+          "tail": "INFO:srt1_code_indexer.srt:[SRT] Seed planted: seed_6d5e9a446f44 | Task: Authorized middleware task...\nINFO:srt1_middleware:Task seed planted: Authorized middleware task\n.\n----------------------------------------------------------------------\nRan 1 test in 0.120s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:05:38Z",
+          "exit": 0,
+          "tail": "INFO:srt1_code_indexer.srt:[SRT] Seed planted: seed_08a7c83d0011 | Task: Authorized middleware task...\nINFO:srt1_middleware:Task seed planted: Authorized middleware task\n.\n----------------------------------------------------------------------\nRan 1 test in 0.063s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:37:40Z",
+          "exit": 0,
+          "tail": "INFO:srt1_code_indexer.srt:[SRT] Seed planted: seed_1224e44125fd | Task: Authorized middleware task...\nINFO:srt1_middleware:Task seed planted: Authorized middleware task\n.\n----------------------------------------------------------------------\nRan 1 test in 0.168s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:39:14Z",
+          "exit": 0,
+          "tail": "INFO:srt1_code_indexer.srt:[SRT] Seed planted: seed_81c304186f04 | Task: Authorized middleware task...\nINFO:srt1_middleware:Task seed planted: Authorized middleware task\n.\n----------------------------------------------------------------------\nRan 1 test in 0.050s\n\nOK\n"
         }
       ],
       "retrofit": true,
@@ -7390,6 +7774,31 @@
           "at": "2026-12-01T18:27:45Z",
           "exit": 0,
           "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.017s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T20:58:30Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.016s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:04:32Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.017s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:05:41Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.021s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:37:46Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.033s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:39:15Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.016s\n\nOK\n"
         }
       ],
       "required": true,
@@ -7604,6 +8013,31 @@
           "at": "2026-12-01T18:27:46Z",
           "exit": 0,
           "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.005s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T20:58:32Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.005s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:04:33Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.005s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:05:43Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.005s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:37:48Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.018s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:39:16Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.006s\n\nOK\n"
         }
       ],
       "required": true,
@@ -7832,6 +8266,31 @@
           "at": "2026-12-01T18:27:47Z",
           "exit": 0,
           "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.015s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T20:58:33Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.012s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:04:34Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.013s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:05:44Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.014s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:37:51Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.019s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:39:16Z",
+          "exit": 0,
+          "tail": ".\n----------------------------------------------------------------------\nRan 1 test in 0.009s\n\nOK\n"
         }
       ],
       "required": true,
@@ -7993,6 +8452,31 @@
           "at": "2026-12-01T18:27:49Z",
           "exit": 0,
           "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.091s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T20:58:35Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.137s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:04:36Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.116s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:05:47Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.139s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:37:54Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.180s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:39:18Z",
+          "exit": 0,
+          "tail": "...\n----------------------------------------------------------------------\nRan 3 tests in 0.090s\n\nOK\n"
         }
       ],
       "required": true,
@@ -8128,6 +8612,31 @@
           "at": "2026-12-01T18:27:51Z",
           "exit": 0,
           "tail": ".........\n----------------------------------------------------------------------\nRan 9 tests in 0.869s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T20:58:38Z",
+          "exit": 0,
+          "tail": ".........\n----------------------------------------------------------------------\nRan 9 tests in 1.899s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:04:38Z",
+          "exit": 0,
+          "tail": ".........\n----------------------------------------------------------------------\nRan 9 tests in 1.117s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-01T21:05:50Z",
+          "exit": 0,
+          "tail": ".........\n----------------------------------------------------------------------\nRan 9 tests in 2.122s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:37:58Z",
+          "exit": 0,
+          "tail": ".........\n----------------------------------------------------------------------\nRan 9 tests in 1.851s\n\nOK\n"
+        },
+        {
+          "at": "2026-12-02T03:39:19Z",
+          "exit": 0,
+          "tail": ".........\n----------------------------------------------------------------------\nRan 9 tests in 0.682s\n\nOK\n"
         }
       ],
       "required": true,
@@ -8151,6 +8660,54 @@
         }
       ],
       "history": [],
+      "tests_added_since_bind": 0
+    },
+    "C21": {
+      "statement": "Folder intake opens only the selected repository after matching indexed evidence.",
+      "origin": "intent",
+      "evidence": "",
+      "status": "passed",
+      "test": {
+        "file": "tests/test_project_intake_runtime.cjs",
+        "specs": [
+          "tests/test_project_intake_runtime.cjs"
+        ],
+        "files": {
+          "tests/test_project_intake_runtime.cjs": "59a86284a9be84772c58df61d2e9bf805f0ecaebbc52e3591ee82153921147f1"
+        },
+        "sha256": "59a86284a9be84772c58df61d2e9bf805f0ecaebbc52e3591ee82153921147f1",
+        "cmd": "node --test tests/test_project_intake_runtime.cjs",
+        "bound_at": "2026-12-01T20:57:44Z",
+        "build_files_at_bind": []
+      },
+      "runs": [
+        {
+          "at": "2026-12-01T20:58:39Z",
+          "exit": 1,
+          "tail": "t.<anonymous> (C:\\Users\\SEEDN\\Downloads\\SRT1 CODING\\tests\\test_project_intake_runtime.cjs:65:10)\n      at async Test.run (node:internal/test_runner/test:1113:7)\n      at async Test.processPendingSubtests (node:internal/test_runner/test:788:7) {\n    generatedMessage: true,\n    code: 'ERR_ASSERTION',\n    actual: [ 'chosen' ],\n    expected: [],\n    operator: 'deepStrictEqual',\n    diff: 'simple'\n  }\n"
+        },
+        {
+          "at": "2026-12-01T21:04:38Z",
+          "exit": 0,
+          "tail": "\u2714 selecting a folder launches that repository, not the active workspace (14.719ms)\n\u2714 a same-name repository on the wrong runtime cannot open as the selected project (3.6631ms)\n\u2714 only matched indexed evidence permits opening the selected runtime (18.8657ms)\n\u2139 tests 3\n\u2139 suites 0\n\u2139 pass 3\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 283.5138\n"
+        },
+        {
+          "at": "2026-12-01T21:05:52Z",
+          "exit": 0,
+          "tail": "\u2714 selecting a folder launches that repository, not the active workspace (12.4524ms)\n\u2714 a same-name repository on the wrong runtime cannot open as the selected project (3.2743ms)\n\u2714 only matched indexed evidence permits opening the selected runtime (16.777ms)\n\u2139 tests 3\n\u2139 suites 0\n\u2139 pass 3\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 695.2105\n"
+        },
+        {
+          "at": "2026-12-02T03:37:59Z",
+          "exit": 0,
+          "tail": "\u2714 selecting a folder launches that repository, not the active workspace (18.1175ms)\n\u2714 a same-name repository on the wrong runtime cannot open as the selected project (11.8989ms)\n\u2714 only matched indexed evidence permits opening the selected runtime (202.4434ms)\n\u2139 tests 3\n\u2139 suites 0\n\u2139 pass 3\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 851.1095\n"
+        },
+        {
+          "at": "2026-12-02T03:39:19Z",
+          "exit": 0,
+          "tail": "\u2714 selecting a folder launches that repository, not the active workspace (7.6918ms)\n\u2714 a same-name repository on the wrong runtime cannot open as the selected project (2.6944ms)\n\u2714 only matched indexed evidence permits opening the selected runtime (17.1959ms)\n\u2139 tests 3\n\u2139 suites 0\n\u2139 pass 3\n\u2139 fail 0\n\u2139 cancelled 0\n\u2139 skipped 0\n\u2139 todo 0\n\u2139 duration_ms 225.5463\n"
+        }
+      ],
+      "required": true,
       "tests_added_since_bind": 0
     }
   },
