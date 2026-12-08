@@ -3733,6 +3733,11 @@ class SRT1Engine:
         if not registry:
             return {"error": "WorkCell registry unavailable", "status": "error"}
         result = registry.control_execution(queue_seed_id, action, actor=actor, reason=reason)
+        if str(action or "").strip().lower() == "approve" and result.get("status") == "completed":
+            queue = getattr(self, "seed_queue", None)
+            seed = queue.get_seed(queue_seed_id) if queue else None
+            if seed:
+                queue.accept_completion(queue_seed_id, summary=seed.get("result_summary") or reason, actor=actor)
         if action in {"stop", "cancel"} and result.get("status") in {"stop_requested", "cancel_requested"}:
             events = getattr(self, "_workcell_cancel_events", None)
             if events is None:
@@ -4994,8 +4999,11 @@ class SRT1Engine:
 
     def _on_seed_completed(self, seed_id: str, files_modified: List[str],
                            summary: str) -> None:
-        """Callback when the execution bridge detects seed completion."""
+        """Record the bridge report without accepting the WorkCell or Seed."""
         queue_seed_id = self._resolve_queue_seed_id(seed_id)
+        seed = self.seed_queue.get_seed(queue_seed_id) if self.seed_queue and queue_seed_id else None
+        if seed and seed.get("completion_state") == "human_accepted":
+            return
         registry = self._get_workcell_registry()
         if registry and queue_seed_id:
             registry.record_execution_event(
@@ -5054,35 +5062,17 @@ class SRT1Engine:
                 
                 self.srt_tool.add_reflection("WARNING", error_msg, {"action": "rejected_completion"})
                 return
-            if self.seed_queue and queue_seed_id:
-                self.seed_queue.record_verification_result(
-                    queue_seed_id,
-                    verified=True,
-                    details={"validator": "SeedTreeValidator"},
-                )
             if registry and queue_seed_id:
-                registry.record_verification(
+                registry.record_execution_event(
                     queue_seed_id,
-                    verified=True,
-                    details={"validator": "SeedTreeValidator", "files_checked": files_modified},
+                    event_type="verification.structure_checked",
+                    status="awaiting_verification",
+                    actor="verification",
+                    message="Structural checks passed; backend verification and owner review are still required.",
+                    metadata={"validator": "SeedTreeValidator", "files_checked": files_modified},
                 )
 
-        # Commit bloom
-        if self.seed_queue and queue_seed_id:
-            self.seed_queue.accept_completion(queue_seed_id, summary=summary, actor="verification")
-            for f in files_modified:
-                self.seed_queue.record_file_change(queue_seed_id, f)
-        if registry and queue_seed_id:
-            registry.record_execution_event(
-                queue_seed_id,
-                event_type="completion.accepted",
-                status="completed",
-                actor="continuity",
-                message=summary,
-                metadata={"files_modified": files_modified},
-                execution_status="completed",
-            )
-        logger.info(f"🌸 Seed {seed_id} BLOOMED: {summary}")
+        logger.info("Seed %s completion proposed; awaiting verification and review.", seed_id)
 
     def _on_seed_failed(self, seed_id: str, reason: str) -> None:
         """Callback when a seed fails or goes stale."""
@@ -7787,6 +7777,9 @@ class SRT1Engine:
                     if not queue_seed_id:
                         self._json({"error": f"Seed {seed_id} not found"}, 404)
                         return
+                    if engine.seed_queue.get_seed(queue_seed_id).get("completion_state") == "human_accepted":
+                        self._json({"status": "blocked", "error": "Seed completion has already been accepted."}, 409)
+                        return
                     summary = body.get("summary", "Manually completed")
                     files_modified = body.get("files_modified", [])
                     engine.seed_queue.propose_completion(
@@ -7821,25 +7814,19 @@ class SRT1Engine:
                             "message": "Completion cannot be accepted without backend verification evidence.",
                         }, 409)
                         return
-                    result = engine.seed_queue.accept_completion(
+                    result = engine._control_workcell_execution(
                         queue_seed_id,
-                        summary=summary,
+                        action="approve",
                         actor=body.get("actor", "human"),
                     )
-                    if result:
-                        # Also notify the bridge
-                        if engine.bridge:
-                            engine.bridge.mark_complete(
-                                queue_seed_id, summary=summary,
-                                files_modified=files_modified
-                            )
+                    if result.get("status") == "completed":
                         self._json({
                             "status": "bloomed",
                             "seed": engine.seed_queue.get_seed(queue_seed_id),
-                            "message": "🌸 Seed has BLOOMED!",
+                            "message": "Verified WorkCell completion accepted.",
                         })
                     else:
-                        self._json({"error": f"Seed {seed_id} not found"}, 404)
+                        self._json(result, 409)
 
                 elif path.startswith("/seeds/") and path.endswith("/fail"):
                     if not engine.seed_queue:

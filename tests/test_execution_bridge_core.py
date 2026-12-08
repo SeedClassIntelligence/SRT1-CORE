@@ -57,6 +57,15 @@ class ExecutionBridgeCoreTests(unittest.TestCase):
             self.assertEqual(completion["dispatch_info"]["intent"], "Improve app")
             self.assertNotIn("verification", completion)
 
+    def test_bridge_webhook_reports_proposal_not_seed_acceptance(self):
+        with tempfile.TemporaryDirectory() as repo:
+            bridge = SCIADispatchBridge(repo_path=repo)
+            bridge.webhook_url = "http://127.0.0.1/notification"
+            with patch("urllib.request.urlopen", return_value=Mock()) as send:
+                bridge._handle_completion("seed_1", ["app.py"], "Ready", "manual")
+            payload = json.loads(send.call_args.args[0].data)
+            self.assertEqual(payload["event"], "seed_completion_proposed")
+
     def test_codex_assistant_adapter_writes_bounded_workcell_handoff(self):
         with tempfile.TemporaryDirectory() as repo:
             workcell_package = Path(repo) / ".srt1" / "workcells" / "seed_1"

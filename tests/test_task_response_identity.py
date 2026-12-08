@@ -874,7 +874,7 @@ class TaskResponseIdentityTests(unittest.TestCase):
         self.assertEqual(response["srt_anchor_id"], "srt_anchor_requested")
         self.assertEqual(response["recalls"][0]["queue_seed_id"], requested.seed_id)
 
-    def test_completion_by_srt_anchor_updates_canonical_queue_seed(self):
+    def test_bridge_completion_by_anchor_only_proposes_canonical_seed_review(self):
         with tempfile.TemporaryDirectory() as repo:
             engine = engine_module.SRT1Engine.__new__(engine_module.SRT1Engine)
             engine.seed_queue = engine_module.SCIASeedQueue(
@@ -891,10 +891,35 @@ class TaskResponseIdentityTests(unittest.TestCase):
             )
             queue_seed = engine.seed_queue.get_seed(seed.seed_id)
 
-        self.assertEqual(queue_seed["stage"], "bloomed")
-        self.assertEqual(queue_seed["completion_state"], "human_accepted")
+        self.assertNotEqual(queue_seed["stage"], "bloomed")
+        self.assertEqual(queue_seed["completion_state"], "awaiting_review")
         self.assertEqual(queue_seed["srt_anchor_id"], "srt_anchor_completion")
         self.assertIn("example.py", queue_seed["files_modified"])
+
+    def test_queue_acceptance_follows_workcell_sponsor_and_current_forge_gate(self):
+        with tempfile.TemporaryDirectory() as repo:
+            engine = engine_module.SRT1Engine.__new__(engine_module.SRT1Engine)
+            engine.repo_path = repo
+            engine.seed_queue = engine_module.SCIASeedQueue(
+                queue_dir=str(Path(repo) / ".srt1" / "seeds")
+            )
+            registry = engine.workcell_registry = engine_module.WorkCellRegistry(repo_path=repo)
+            seed = engine.seed_queue.plant("Complete canonical queue seed")
+            registry.activate_execution(queue_seed_id=seed.seed_id, objective="Complete canonical queue seed")
+            registry.sponsor_execution(seed.seed_id, "owner", "human", "Approve bounded work.")
+            engine.seed_queue.propose_completion(seed.seed_id, summary="Ready for review")
+            with patch.object(registry, "evaluate_forge_completion_gate", return_value={"allowed": True}):
+                self.assertEqual(engine._control_workcell_execution(seed.seed_id, "approve", actor="owner")["status"], "blocked")
+            registry.record_verification(seed.seed_id, True, details={
+                "source": "post_execution_verifier", "evidence_id": "verify_test", "verdict": "VERIFIED",
+            })
+            with patch.object(registry, "evaluate_forge_completion_gate", return_value={"allowed": False}):
+                self.assertEqual(engine._control_workcell_execution(seed.seed_id, "approve", actor="owner")["status"], "blocked")
+            with patch.object(registry, "evaluate_forge_completion_gate", return_value={"allowed": True}):
+                self.assertEqual(engine._control_workcell_execution(seed.seed_id, "approve", actor="other")["status"], "blocked")
+                self.assertNotEqual(engine.seed_queue.get_seed(seed.seed_id)["stage"], "bloomed")
+                self.assertEqual(engine._control_workcell_execution(seed.seed_id, "approve", actor="owner")["status"], "completed")
+            self.assertEqual(engine.seed_queue.get_seed(seed.seed_id)["completion_state"], "human_accepted")
 
     def test_completion_rejection_records_returned_for_revision(self):
         class Report:

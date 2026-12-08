@@ -794,7 +794,7 @@ class SCIADispatchBridge:
     def _handle_completion(self, seed_id: str, files_modified: List[str],
                            summary: str, method: str) -> None:
         """Handle a seed completion event."""
-        logger.info(f"🌸 SEED BLOOMED: {seed_id} via {method}")
+        logger.info("Seed completion proposed: %s via %s", seed_id, method)
         logger.info(f"   Files modified: {len(files_modified)}")
         logger.info(f"   Summary: {summary}")
 
@@ -803,6 +803,7 @@ class SCIADispatchBridge:
         # Record completion
         completion_record = {
             "seed_id": seed_id,
+            "completion_state": "proposed",
             "completed_at": datetime.now().isoformat(),
             "files_modified": files_modified,
             "summary": summary,
@@ -842,7 +843,7 @@ class SCIADispatchBridge:
         try:
             import urllib.request
             payload = json.dumps({
-                "event": "seed_bloomed",
+                "event": "seed_completion_proposed",
                 "seed_id": seed_id,
                 "files_modified": files_modified,
                 "summary": summary,

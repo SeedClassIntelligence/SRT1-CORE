@@ -1,31 +1,32 @@
 # Report — SRT-1 Core
 
-Generated 2026-12-02T03:39:20Z. Builder: Codex. Idea: Creator-controlled software creation, repository intelligence, governed assistant execution, verification, custody integration, attribution, and release from any authorized surface.
+Generated 2026-12-05T14:25:06Z. Builder: Codex. Idea: Creator-controlled software creation, repository intelligence, governed assistant execution, verification, custody integration, attribution, and release from any authorized surface.
 
 **Status: GATE PASSED** — with: audit findings: 5 medium, 4 low; signatures not verified in this run (CI verifies them); test strength: 6/6 mutations killed
 
 ## Verified (FORGE ran the bound test and it passed)
-- C1: The existing test suite keeps passing (regression guard for behaviour that already exists)  — test `tests/test_platform_canonical_manifest.py`, last run 2026-12-02T03:38:25Z
-- C2: When a creator starts a new project, SRT-1 creates and registers a local Git repository through a repository-provider boundary.  — test `tests/test_project_foundry.py`, last run 2026-12-02T03:38:27Z
-- C3: When an authorized client requests project creation, the SRT-1 API returns the newly registered repository.  — test `tests/test_project_foundry_api.py`, last run 2026-12-02T03:38:30Z
-- C4: When a creator opens Project Intake, the Experience offers a dedicated new-project form and submits it to the Project Foundry API.  — test `tests/test_project_foundry_experience.py`, last run 2026-12-02T03:38:30Z
-- C5: When SRT-1 creates a project, it preserves the founder's initial project brief inside the governed workspace.  — test `tests/test_project_foundry_brief.py`, last run 2026-12-02T03:38:31Z
-- C6: When a founder creates a project from an idea, SRT-1 plants the first canonical Seed and prepares a draft Forge specification without claiming owner approval.  — test `tests/test_project_foundry_governance.py`, last run 2026-12-02T03:38:33Z
-- C7: A founder can review a new project's brief, first Seed, and draft Forge specification before launching work.  — test `tests/test_project_governance_review.py`, last run 2026-12-02T03:38:36Z
-- C8: A founder can activate a reviewed Forge draft through a local owner-key boundary without transmitting the key over HTTP.  — test `tests/test_forge_project_activation.py`, last run 2026-12-02T03:38:43Z
-- C9: An owner can start a one-shot local signing session without putting the Forge key in a command, browser, or project file.  — test `tests/test_owner_signing_session.py`, last run 2026-12-02T03:38:45Z
-- C10: Before activation, a founder can add, revise, remove, and require capabilities in the Forge draft.  — test `tests/test_project_capability_editor.py`, last run 2026-12-02T03:38:49Z
-- C11: Every assistant dispatch requires current owner-approved Forge authority; completion additionally requires a passing proof gate.  — test `tests/test_forge_agent_enforcement.py`, last run 2026-12-02T03:38:59Z
-- C12: Users can see Forge specification, dispatch, hold, and proof-gate state wherever governed work is reviewed.  — test `tests/test_forge_governance_visibility.py`, last run 2026-12-02T03:39:08Z
-- C13: A founder-authorized owner-key recovery preserves Forge evidence and the tamper-evident log, retires the lost key, and records an explicit cryptographic trust-epoch break before future decisions.  — test `tests/test_forge_owner_recovery.py`, last run 2026-12-02T03:39:11Z
-- C14: Legacy middleware rejects unauthorized mutation, hostile origins, and static path escape.  — test `tests/test_middleware_security.py`, last run 2026-12-02T03:39:13Z
-- C15: Authorized middleware task creation returns the planted Seed identity.  — test `tests/test_middleware_task_creation.py`, last run 2026-12-02T03:39:14Z
-- C16: SRT-1 requests scoped Custody v2 work sessions through machine authentication while preserving creator approval.  — test `tests/test_custody_v2_contract.py`, last run 2026-12-02T03:39:15Z
-- C17: The original WorkCell dashboard reads the selected session's current decision from Custody using scoped machine authentication, preserves it across reloads by rechecking Custody, distinguishes approved, denied, expired and revoked decisions, and reports unavailable or mismatched responses without granting access.  — test `tests/test_custody_decision.py`, last run 2026-12-02T03:39:16Z
-- C18: A creator can open and end a selected WorkCell's approved read-only Custody workspace from the original Playground.  — test `tests/test_playground_custody.py`, last run 2026-12-02T03:39:16Z
-- C19: WorkCells automatically retain and verify Seed Signature attribution for accepted Custody commits and display recoverable signing, storage, or submission failures.  — test `tests/test_custody_attribution.py, tests/test_custody_attribution_bridge.py`, last run 2026-12-02T03:39:18Z
-- C20: A local WorkCell handoff preserves bounded execution evidence in WorkCell continuity.  — test `tests/test_native_execution_handoff.py, tests/test_native_execution_runtime.py`, last run 2026-12-02T03:39:19Z
-- C21: Folder intake opens only the selected repository after matching indexed evidence.  — test `tests/test_project_intake_runtime.cjs`, last run 2026-12-02T03:39:19Z
+- C1: The existing test suite keeps passing (regression guard for behaviour that already exists)  — test `tests/test_platform_canonical_manifest.py`, last run 2026-12-05T14:24:41Z
+- C2: When a creator starts a new project, SRT-1 creates and registers a local Git repository through a repository-provider boundary.  — test `tests/test_project_foundry.py`, last run 2026-12-05T14:24:41Z
+- C3: When an authorized client requests project creation, the SRT-1 API returns the newly registered repository.  — test `tests/test_project_foundry_api.py`, last run 2026-12-05T14:24:42Z
+- C4: When a creator opens Project Intake, the Experience offers a dedicated new-project form and submits it to the Project Foundry API.  — test `tests/test_project_foundry_experience.py`, last run 2026-12-05T14:24:43Z
+- C5: When SRT-1 creates a project, it preserves the founder's initial project brief inside the governed workspace.  — test `tests/test_project_foundry_brief.py`, last run 2026-12-05T14:24:43Z
+- C6: When a founder creates a project from an idea, SRT-1 plants the first canonical Seed and prepares a draft Forge specification without claiming owner approval.  — test `tests/test_project_foundry_governance.py`, last run 2026-12-05T14:24:44Z
+- C7: A founder can review a new project's brief, first Seed, and draft Forge specification before launching work.  — test `tests/test_project_governance_review.py`, last run 2026-12-05T14:24:45Z
+- C8: A founder can activate a reviewed Forge draft through a local owner-key boundary without transmitting the key over HTTP.  — test `tests/test_forge_project_activation.py`, last run 2026-12-05T14:24:48Z
+- C9: An owner can start a one-shot local signing session without putting the Forge key in a command, browser, or project file.  — test `tests/test_owner_signing_session.py`, last run 2026-12-05T14:24:48Z
+- C10: Before activation, a founder can add, revise, remove, and require capabilities in the Forge draft.  — test `tests/test_project_capability_editor.py`, last run 2026-12-05T14:24:49Z
+- C11: Every assistant dispatch requires current owner-approved Forge authority; completion additionally requires a passing proof gate.  — test `tests/test_forge_agent_enforcement.py`, last run 2026-12-05T14:24:53Z
+- C12: Users can see Forge specification, dispatch, hold, and proof-gate state wherever governed work is reviewed.  — test `tests/test_forge_governance_visibility.py`, last run 2026-12-05T14:24:53Z
+- C13: A founder-authorized owner-key recovery preserves Forge evidence and the tamper-evident log, retires the lost key, and records an explicit cryptographic trust-epoch break before future decisions.  — test `tests/test_forge_owner_recovery.py`, last run 2026-12-05T14:24:55Z
+- C14: Legacy middleware rejects unauthorized mutation, hostile origins, and static path escape.  — test `tests/test_middleware_security.py`, last run 2026-12-05T14:24:57Z
+- C15: Authorized middleware task creation returns the planted Seed identity.  — test `tests/test_middleware_task_creation.py`, last run 2026-12-05T14:24:58Z
+- C16: SRT-1 requests scoped Custody v2 work sessions through machine authentication while preserving creator approval.  — test `tests/test_custody_v2_contract.py`, last run 2026-12-05T14:24:59Z
+- C17: The original WorkCell dashboard reads the selected session's current decision from Custody using scoped machine authentication, preserves it across reloads by rechecking Custody, distinguishes approved, denied, expired and revoked decisions, and reports unavailable or mismatched responses without granting access.  — test `tests/test_custody_decision.py`, last run 2026-12-05T14:24:59Z
+- C18: A creator can open and end a selected WorkCell's approved read-only Custody workspace from the original Playground.  — test `tests/test_playground_custody.py`, last run 2026-12-05T14:25:00Z
+- C19: WorkCells automatically retain and verify Seed Signature attribution for accepted Custody commits and display recoverable signing, storage, or submission failures.  — test `tests/test_custody_attribution.py, tests/test_custody_attribution_bridge.py`, last run 2026-12-05T14:25:01Z
+- C20: A local WorkCell handoff preserves bounded execution evidence in WorkCell continuity.  — test `tests/test_native_execution_handoff.py, tests/test_native_execution_runtime.py`, last run 2026-12-05T14:25:02Z
+- C21: Folder intake opens only the selected repository after matching indexed evidence.  — test `tests/test_project_intake_runtime.cjs`, last run 2026-12-05T14:25:02Z
+- C22: Execution reports cannot accept a Seed without governed WorkCell approval.  — test `tests/test_task_response_identity.py`, last run 2026-12-05T14:25:05Z
 
 ## Not verified
 - none
@@ -84,7 +85,7 @@ Generated 2026-12-02T03:39:20Z. Builder: Codex. Idea: Creator-controlled softwar
 - ~ C19: test was rebound 1x — the definition of done changed; owner should see why
 - ~ C20: passed on its first ever run — never seen failing, so test-first is unproven (confirm the test is not vacuous)
 - ~ C20: test was rebound 2x — the definition of done changed; owner should see why
-- ~ 39 signature(s) present but not verified in this environment (no key here); `forge signatures` with the keys verifies them
+- ~ 40 signature(s) present but not verified in this environment (no key here); `forge signatures` with the keys verifies them
 
 ## Limits
 - Passing tests confirm the tests were satisfied, not that every requirement is met.
